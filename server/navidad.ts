@@ -99,7 +99,9 @@ function fail(error: unknown, fallback: string): ApiResult {
     }
   }
   console.error(error)
-  return { status: 500, json: { error: fallback } }
+  const detail = error instanceof Error ? error.message : ""
+  const status = detail.match(/ (\d{3})$/)?.[1]
+  return { status: 500, json: { error: status ? `${fallback} (${status})` : fallback } }
 }
 
 export async function startNavidad(ip: string): Promise<ApiResult> {

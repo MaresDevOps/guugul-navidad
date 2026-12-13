@@ -346,7 +346,8 @@ class SupabaseStore implements NavidadStore {
     const root = this.url.replace(/\/+$/, "").replace(/\/rest\/v1$/, "")
     const headers = new Headers(init.headers)
     headers.set("apikey", this.key)
-    headers.set("Authorization", `Bearer ${this.key}`)
+    // Las claves sb_secret_ no son JWT. PostgREST rechaza el Bearer con Invalid JWT.
+    if (!this.key.startsWith("sb_")) headers.set("Authorization", `Bearer ${this.key}`)
     headers.set("Accept", "application/json")
     if (init.body !== undefined) headers.set("Content-Type", "application/json")
     return fetch(`${root}/rest/v1/${pathAndQuery}`, { ...init, headers })
