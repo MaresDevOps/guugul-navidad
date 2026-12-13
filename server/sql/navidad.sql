@@ -37,3 +37,9 @@ create index if not exists leaderboard_score_idx
 
 alter table public.game_sessions enable row level security;
 alter table public.leaderboard enable row level security;
+
+-- Las tablas nuevas no entran solas a la Data API. Solo service_role,
+-- que es la clave secreta del servidor y omite RLS.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.game_sessions to service_role;
+grant select, insert, update, delete on table public.leaderboard to service_role;

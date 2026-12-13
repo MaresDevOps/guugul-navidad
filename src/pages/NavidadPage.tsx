@@ -173,8 +173,8 @@ export default function NavidadPage() {
                 1.er
               </span>
               <p className="font-sans text-sm leading-relaxed text-slate-800">
-                Rompecabezas de Avengers: Doomsday, plantilla completa de stickers de
-                Google Cloud y gorro navideño.
+                Rompecabezas de Avengers: Doomsday de más de 1000 piezas, plantilla
+                completa de stickers de Google Cloud y gorro navideño.
               </p>
             </li>
             <li className="flex gap-3 rounded-2xl border border-black/8 bg-slate-50 px-4 py-3">
