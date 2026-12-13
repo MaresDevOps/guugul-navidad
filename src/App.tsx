@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom"
 import { ScrollManager } from "@/components/layout/ScrollManager"
 import { Seo } from "@/components/seo/Seo"
 import HomePage from "@/pages/HomePage"
+import NavidadPage from "@/pages/NavidadPage"
 import AvisoLegalPage from "@/pages/AvisoLegalPage"
 import EventosPage from "@/pages/EventosPage"
 import JoinPage from "@/pages/JoinPage"
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/aprender/roadmaps" element={<RoadmapsPage />} />
         <Route path="/aprender/roadmaps/:slug" element={<RoadmapPage />} />
         <Route path="/aprender/:slug" element={<LearnTrackPage />} />
+        <Route path="/navidad" element={<NavidadPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/aviso-legal" element={<AvisoLegalPage />} />
         <Route path="/terminos-y-condiciones" element={<TerminosPage />} />

@@ -31,6 +31,9 @@ export function Footer() {
           <Link to="/faq" className="hover:text-google-blue">
             Preguntas frecuentes
           </Link>
+          <Link to="/navidad" className="hover:text-google-blue">
+            Navidad
+          </Link>
         </div>
         <div className="flex flex-col gap-2 font-sans text-sm text-slate-600">
           <p className="font-medium text-slate-900">Legal</p>
@@ -49,7 +52,7 @@ export function Footer() {
       </div>
       <div className="border-t border-black/6 px-6 py-6">
         <a
-          href="https://www.chiiko.design"
+          href="https://www.chiiko.studio"
           target="_blank"
           rel="noopener noreferrer"
           className="mx-auto flex w-fit flex-col items-center gap-1.5 text-center opacity-80 transition-opacity hover:opacity-100"

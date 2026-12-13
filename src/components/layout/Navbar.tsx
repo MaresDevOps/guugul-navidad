@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/eventos", label: "Eventos" },
   { href: "/aprender", label: "Aprender" },
   { href: "/faq", label: "FAQ" },
+  { href: "/navidad", label: "Navidad" },
 ]
 
 export function Navbar() {

@@ -124,6 +124,16 @@ export const PAGES: PageSeo[] = [
     priority: 0.8,
   },
   {
+    path: "/navidad",
+    title: `Dinosaurio de Navidad · ${SITE_NAME}`,
+    description:
+      "Minijuego navideño de GuugulUNAM. El reto cierra el 25 de diciembre a las 11:59 p.m. Corre con el dinosaurio de Santa y compite por premios de Google Ambassador.",
+    keywords:
+      "juego navidad GuugulUNAM, dinosaurio navideño, leaderboard estudiantes",
+    changefreq: "weekly",
+    priority: 0.6,
+  },
+  {
     path: "/aviso-legal",
     title: `Aviso legal · ${SITE_NAME}`,
     description:
