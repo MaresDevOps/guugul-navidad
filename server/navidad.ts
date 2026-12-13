@@ -1,5 +1,9 @@
 import { LeaderboardNotConfigured, getStore } from "./navidad-store.js"
 
+/** 31 de diciembre 00:00, hora del centro de México. El 30 sigue abierto hasta las 11:59 p.m. */
+const CHALLENGE_CLOSES_AT = Date.parse("2026-12-31T06:00:00.000Z")
+const CLOSED_MESSAGE = "El reto cerró el 30 de diciembre a las 11:59 p.m."
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -105,6 +109,9 @@ function fail(error: unknown, fallback: string): ApiResult {
 }
 
 export async function startNavidad(ip: string): Promise<ApiResult> {
+  if (Date.now() >= CHALLENGE_CLOSES_AT) {
+    return { status: 403, json: { error: CLOSED_MESSAGE } }
+  }
   if (limited(ip, 30, 60_000)) {
     return { status: 429, json: { error: "Demasiados intentos. Espera un momento." } }
   }
@@ -117,6 +124,9 @@ export async function startNavidad(ip: string): Promise<ApiResult> {
 }
 
 export async function submitNavidad(body: unknown, ip: string): Promise<ApiResult> {
+  if (Date.now() >= CHALLENGE_CLOSES_AT) {
+    return { status: 403, json: { error: CLOSED_MESSAGE } }
+  }
   if (limited(ip, 20, 60_000)) {
     return { status: 429, json: { error: "Demasiados intentos. Espera un momento." } }
   }

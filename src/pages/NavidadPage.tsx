@@ -13,6 +13,7 @@ import {
   readLocal,
   writeLocal,
 } from "@/game/navidad/storage"
+import { NAVIDAD_CLOSES_AT, navidadClosed } from "@/game/navidad/deadline"
 
 type SaveResult = {
   improved?: boolean
@@ -32,6 +33,7 @@ export default function NavidadPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [result, setResult] = useState<SaveResult | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [closed, setClosed] = useState(navidadClosed)
 
   useEffect(() => {
     writeLocal(NAVIDAD_NAME_KEY, playerName)
@@ -56,7 +58,18 @@ export default function NavidadPage() {
     }
   }, [modalOpen])
 
+  useEffect(() => {
+    if (closed) return
+    const wait = NAVIDAD_CLOSES_AT - Date.now()
+    const timer = window.setTimeout(() => setClosed(true), wait)
+    return () => window.clearTimeout(timer)
+  }, [closed])
+
   function handleStart() {
+    if (navidadClosed()) {
+      setClosed(true)
+      return
+    }
     setFormError(null)
     setResult(null)
     sessionRef.current = fetch("/api/navidad/start", { method: "POST" })
@@ -155,7 +168,7 @@ export default function NavidadPage() {
         <p className="mt-4 max-w-2xl font-sans text-base leading-relaxed text-slate-600 md:text-lg">
           Salta árboles, regalos, chimeneas y renos. Agáchate ante copos, estrellas,
           ángeles y el Grinch. Un solo récord por persona, sin cuenta. El reto cierra
-          el 25 de diciembre a las 11:59 p.m.
+          el 30 de diciembre a las 11:59 p.m.
         </p>
         <section className="mt-6 max-w-2xl rounded-2xl border border-black/8 bg-slate-50 px-4 py-4">
           <h2 className="text-base font-bold tracking-tight">Para participar</h2>
@@ -180,14 +193,14 @@ export default function NavidadPage() {
           </ul>
         </section>
         <div className="mt-8">
-          <DinoGame handleRef={gameRef} onStart={handleStart} onEnd={handleEnd} />
+          <DinoGame handleRef={gameRef} closed={closed} onStart={handleStart} onEnd={handleEnd} />
         </div>
         <section className="mt-8" aria-labelledby="premios-navidad">
           <h2 id="premios-navidad" className="text-2xl font-bold tracking-tight">
             Premios
           </h2>
           <p className="mt-2 font-sans text-sm leading-relaxed text-slate-600">
-            El lugar se toma de la tabla al cierre del reto, el 25 de diciembre a
+            El lugar se toma de la tabla al cierre del reto, el 30 de diciembre a
             las 11:59 p.m.
           </p>
           <ol className="mt-4 grid gap-2">

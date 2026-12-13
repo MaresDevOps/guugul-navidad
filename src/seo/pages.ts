@@ -181,7 +181,7 @@ export const PAGES: PageSeo[] = [
     path: "/navidad",
     title: `Dinosaurio de Navidad · ${SITE_NAME}`,
     description:
-      "Minijuego navideño de GuugulUNAM. El reto cierra el 25 de diciembre a las 11:59 p.m. Corre con el dinosaurio de Santa y compite por los premios del reto.",
+      "Minijuego navideño de GuugulUNAM. El reto cierra el 30 de diciembre a las 11:59 p.m. Corre con el dinosaurio de Santa y compite por los premios del reto.",
     keywords:
       "juego navidad GuugulUNAM, dinosaurio navideño, leaderboard estudiantes",
     changefreq: "weekly",

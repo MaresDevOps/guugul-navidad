@@ -9,10 +9,12 @@ export type DinoGameHandle = {
 
 export function DinoGame({
   handleRef,
+  closed = false,
   onStart,
   onEnd,
 }: {
   handleRef: { current: DinoGameHandle | null }
+  closed?: boolean
   onStart: () => void
   onEnd: (score: number) => void
 }) {
@@ -20,6 +22,7 @@ export function DinoGame({
   const gameRef = useRef<NavidadGame | null>(null)
   const onStartRef = useRef(onStart)
   const onEndRef = useRef(onEnd)
+  const closedRef = useRef(closed)
   const [status, setStatus] = useState<GameStatus>("ready")
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest)
@@ -33,6 +36,11 @@ export function DinoGame({
   useEffect(() => {
     onEndRef.current = onEnd
   }, [onEnd])
+
+  useEffect(() => {
+    closedRef.current = closed
+    if (closed) gameRef.current?.setLocked(true)
+  }, [closed])
 
   useEffect(() => {
     if (milestone === 0) return
@@ -65,8 +73,9 @@ export function DinoGame({
           },
           onStatus: (value) => setStatus((prev) => (prev === value ? prev : value)),
         })
-        gameRef.current = game
-        handleRef.current = { restart: () => game?.restart() }
+      if (closedRef.current) game.setLocked(true)
+      gameRef.current = game
+      handleRef.current = { restart: () => game?.restart() }
       })
     return () => {
       cancel = true
@@ -82,7 +91,7 @@ export function DinoGame({
     }
     function onKeyDown(event: KeyboardEvent) {
       const game = gameRef.current
-      if (!game || typing(event.target) || !game.acceptsInput()) return
+      if (!game || closedRef.current || typing(event.target) || !game.acceptsInput()) return
       if (event.code === "ArrowDown") {
         event.preventDefault()
         game.setDuckKey(true)
@@ -114,6 +123,7 @@ export function DinoGame({
 
   function pressJump(event: ReactPointerEvent<HTMLButtonElement>) {
     event.preventDefault()
+    if (closedRef.current) return
     if (status === "dead") {
       gameRef.current?.restart()
       return
@@ -143,6 +153,7 @@ export function DinoGame({
   }
 
   function onCanvasDown(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (closedRef.current) return
     if (event.pointerType === "mouse" && event.button !== 0) return
     const rect = event.currentTarget.getBoundingClientRect()
     const localY = event.clientY - rect.top
@@ -207,7 +218,13 @@ export function DinoGame({
           onPointerLeave={onCanvasUp}
           onContextMenu={(event) => event.preventDefault()}
         />
-        {status === "ready" ? (
+        {closed ? (
+          <p className="pointer-events-none absolute inset-x-0 top-[38%] text-center">
+            <span className="rounded-full bg-white/85 px-3 py-1 font-sans text-sm font-medium text-slate-700 shadow-sm">
+              El reto cerró el 30 de diciembre a las 11:59 p.m.
+            </span>
+          </p>
+        ) : status === "ready" ? (
           <p className="pointer-events-none absolute inset-x-0 top-[38%] text-center">
             <span className="rounded-full bg-white/85 px-3 py-1 font-sans text-sm font-medium text-slate-700 shadow-sm">
               Toca o pulsa espacio para empezar
@@ -218,7 +235,8 @@ export function DinoGame({
       <div className="grid grid-cols-2 gap-2 p-3">
         <button
           type="button"
-          className="h-14 rounded-2xl bg-google-blue text-base font-semibold text-white touch-none select-none"
+          className="h-14 rounded-2xl bg-google-blue text-base font-semibold text-white touch-none select-none disabled:opacity-50"
+          disabled={closed}
           onPointerDown={pressJump}
           onPointerUp={releaseJump}
           onPointerCancel={releaseJump}
@@ -227,7 +245,8 @@ export function DinoGame({
         </button>
         <button
           type="button"
-          className="h-14 rounded-2xl border-2 border-google-red bg-white text-base font-semibold text-google-red touch-none select-none"
+          className="h-14 rounded-2xl border-2 border-google-red bg-white text-base font-semibold text-google-red touch-none select-none disabled:opacity-50"
+          disabled={closed}
           onPointerDown={pressDuck}
           onPointerUp={releaseDuck}
           onPointerCancel={releaseDuck}
