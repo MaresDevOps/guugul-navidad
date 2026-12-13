@@ -232,10 +232,10 @@ export function DinoGame({
           </p>
         ) : null}
       </div>
-      <div className="grid grid-cols-2 gap-2 p-3">
+      <div className={`grid gap-2 p-3 ${status === "dead" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2"}`}>
         <button
           type="button"
-          className="h-14 rounded-2xl bg-google-blue text-base font-semibold text-white touch-none select-none disabled:opacity-50"
+          className={`rounded-2xl bg-google-blue font-semibold text-white touch-none select-none active:brightness-110 disabled:opacity-50 ${status === "dead" ? "h-16 text-lg sm:h-14 sm:text-base" : "h-14 text-base"}`}
           disabled={closed}
           onPointerDown={pressJump}
           onPointerUp={releaseJump}
@@ -245,7 +245,7 @@ export function DinoGame({
         </button>
         <button
           type="button"
-          className="h-14 rounded-2xl border-2 border-google-red bg-white text-base font-semibold text-google-red touch-none select-none disabled:opacity-50"
+          className={`h-14 rounded-2xl border-2 border-google-red bg-white text-base font-semibold text-google-red touch-none select-none active:bg-red-50 disabled:opacity-50 ${status === "dead" ? "hidden sm:block" : ""}`}
           disabled={closed}
           onPointerDown={pressDuck}
           onPointerUp={releaseDuck}

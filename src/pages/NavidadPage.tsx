@@ -245,24 +245,24 @@ export default function NavidadPage() {
       </main>
       <Footer />
       {modalOpen ? (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 p-3 sm:items-center">
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-3">
           <div
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="navidad-score-title"
             tabIndex={-1}
-            className="max-h-[92svh] w-full max-w-md overflow-y-auto rounded-3xl bg-white shadow-xl outline-none"
+            className="flex max-h-[100svh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl outline-none sm:max-h-[92svh] sm:rounded-3xl"
           >
             <ColorBar />
-            <div className="p-6">
+            <div className="overflow-y-auto px-5 pt-5 sm:p-6">
               <h2
                 id="navidad-score-title"
                 className="font-sans text-sm font-medium tracking-widest text-google-red uppercase"
               >
                 Fin de la carrera
               </h2>
-              <p className="mt-2 text-5xl font-bold tabular-nums tracking-tight">{finalScore}</p>
+              <p className="mt-2 text-4xl font-bold tabular-nums tracking-tight sm:text-5xl">{finalScore}</p>
               <p className="font-sans text-sm text-slate-500">puntos</p>
               {finalScore < 1 ? (
                 <p className="mt-4 font-sans text-sm text-slate-600">
@@ -270,7 +270,11 @@ export default function NavidadPage() {
                 </p>
               ) : null}
               {finalScore >= 1 && !result ? (
-                <form className="mt-5 space-y-4" onSubmit={(event) => void onSubmit(event)}>
+                <form
+                  id="navidad-score-form"
+                  className="mt-5 space-y-4"
+                  onSubmit={(event) => void onSubmit(event)}
+                >
                   <div className="space-y-2">
                     <Label htmlFor="navidad-nombre">Nombre o apodo</Label>
                     <Input
@@ -278,7 +282,7 @@ export default function NavidadPage() {
                       value={playerName}
                       maxLength={20}
                       autoComplete="nickname"
-                      className="h-11 text-base"
+                      className="h-12 text-base sm:h-11"
                       onChange={(event) => setPlayerName(event.target.value)}
                     />
                   </div>
@@ -293,7 +297,7 @@ export default function NavidadPage() {
                       autoCorrect="off"
                       spellCheck={false}
                       placeholder="@tuusuario"
-                      className="h-11 text-base"
+                      className="h-12 text-base sm:h-11"
                       onChange={(event) => setContact(event.target.value)}
                     />
                     <p className="font-sans text-xs leading-relaxed text-slate-500">
@@ -305,13 +309,6 @@ export default function NavidadPage() {
                       {formError}
                     </p>
                   ) : null}
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="h-11 w-full rounded-full bg-google-blue text-sm font-semibold text-white disabled:opacity-60"
-                  >
-                    {saving ? "Guardando…" : "Guardar récord"}
-                  </button>
                 </form>
               ) : null}
               {result ? (
@@ -325,18 +322,38 @@ export default function NavidadPage() {
                         : "Récord guardado."}
                 </p>
               ) : null}
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            </div>
+            <div className="mt-4 space-y-3 border-t border-black/8 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:space-y-2 sm:border-0 sm:px-6 sm:pb-6">
+              {finalScore >= 1 && !result ? (
+                <button
+                  type="submit"
+                  form="navidad-score-form"
+                  disabled={saving}
+                  className="h-14 w-full touch-manipulation rounded-full bg-google-blue text-base font-semibold text-white select-none active:brightness-110 disabled:opacity-60 sm:h-11 sm:text-sm"
+                >
+                  {saving ? "Guardando…" : "Guardar récord"}
+                </button>
+              ) : null}
+              <div className="grid grid-cols-2 gap-3 sm:flex sm:gap-2">
                 <button
                   type="button"
-                  onClick={playAgain}
-                  className="h-11 flex-1 rounded-full bg-slate-900 text-sm font-semibold text-white"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return
+                    event.preventDefault()
+                    playAgain()
+                  }}
+                  className="h-14 touch-manipulation rounded-full bg-slate-900 px-3 text-base leading-tight font-semibold text-white select-none active:scale-[0.98] sm:h-11 sm:flex-1 sm:text-sm"
                 >
                   Jugar de nuevo
                 </button>
                 <button
                   type="button"
-                  onClick={showTable}
-                  className="h-11 flex-1 rounded-full border border-black/10 text-sm font-semibold text-slate-700"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return
+                    event.preventDefault()
+                    showTable()
+                  }}
+                  className="h-14 touch-manipulation rounded-full border border-black/10 px-3 text-base leading-tight font-semibold text-slate-700 select-none active:scale-[0.98] active:bg-slate-50 sm:h-11 sm:flex-1 sm:text-sm"
                 >
                   Ver tabla
                 </button>
