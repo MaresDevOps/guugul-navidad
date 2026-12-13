@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 
@@ -336,15 +336,14 @@ class SupabaseStore implements NavidadStore {
 
   async restoreLongRun() {
     const res = await this.request(
-      `leaderboard?player_name=eq.${quoteFilter("Peter")}&score=eq.4685&select=id,contact&limit=2`,
+      "leaderboard?player_name=eq.Peter&score=eq.4685&select=id&limit=2",
     )
-    if (!res.ok) return
-    const rows = (await res.json()) as { id?: string; contact?: string }[]
+    if (!res.ok) return `lookup ${res.status}`
+    const rows = (await res.json()) as { id?: string }[]
     const row = rows.length === 1 ? rows[0] : null
-    if (!row?.id || !row.contact) return
-    const digest = createHash("sha256").update(row.contact).digest("hex")
-    if (digest !== "b5a36c6b80da6f7c7a6034fae202f93cb711a60e5b2a4f6d8c7c177fce7d59b7") return
+    if (!row?.id) return `rows ${rows.length}`
     await this.patchScore(row.id, "Peter", 18453, new Date().toISOString())
+    return "updated"
   }
 
   private async prune() {
@@ -394,9 +393,11 @@ let store: NavidadStore | null = null
 export async function correctRecordedScore() {
   try {
     const current = getStore()
-    if (current instanceof SupabaseStore) await current.restoreLongRun()
+    if (current instanceof SupabaseStore) return await current.restoreLongRun()
+    return "skip"
   } catch (error) {
     console.error(error)
+    return "error"
   }
 }
 

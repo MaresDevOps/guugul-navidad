@@ -175,9 +175,9 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
 
 export async function leaderboardNavidad(): Promise<ApiResult> {
   try {
-    await correctRecordedScore()
+    const correction = await correctRecordedScore()
     const entries = await getStore().top(15)
-    return { status: 200, json: { entries } }
+    return { status: 200, json: { entries, correction } }
   } catch (error) {
     return fail(error, "No se pudo cargar la tabla.")
   }
