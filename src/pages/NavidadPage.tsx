@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
+import { Link } from "react-router-dom"
 import { ColorBar } from "@/components/layout/ColorBar"
 import { Footer } from "@/components/layout/Footer"
 import { Navbar } from "@/components/layout/Navbar"
@@ -156,6 +157,28 @@ export default function NavidadPage() {
           ángeles y el Grinch. Un solo récord por persona, sin cuenta. El reto cierra
           el 25 de diciembre a las 11:59 p.m.
         </p>
+        <section className="mt-6 max-w-2xl rounded-2xl border border-black/8 bg-slate-50 px-4 py-4">
+          <h2 className="text-base font-bold tracking-tight">Para participar</h2>
+          <ul className="mt-2 space-y-1.5 font-sans text-sm leading-relaxed text-slate-700">
+            <li>
+              Síguenos en Instagram:{" "}
+              <a
+                href="https://www.instagram.com/guugul.unam"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-google-blue hover:underline"
+              >
+                @guugul.unam
+              </a>
+            </li>
+            <li>
+              Únete a la comunidad:{" "}
+              <Link to="/unete" className="font-medium text-google-blue hover:underline">
+                guugul.org/unete
+              </Link>
+            </li>
+          </ul>
+        </section>
         <div className="mt-8">
           <DinoGame handleRef={gameRef} onStart={handleStart} onEnd={handleEnd} />
         </div>
