@@ -1,4 +1,4 @@
-import { LeaderboardNotConfigured, correctRecordedScore, getStore } from "./navidad-store.js"
+import { LeaderboardNotConfigured, getStore } from "./navidad-store.js"
 
 /** 31 de diciembre 00:00, hora del centro de México. El 30 sigue abierto hasta las 11:59 p.m. */
 const CHALLENGE_CLOSES_AT = Date.parse("2026-12-31T06:00:00.000Z")
@@ -175,9 +175,8 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
 
 export async function leaderboardNavidad(): Promise<ApiResult> {
   try {
-    const correction = await correctRecordedScore()
     const entries = await getStore().top(15)
-    return { status: 200, json: { entries, correction } }
+    return { status: 200, json: { entries } }
   } catch (error) {
     return fail(error, "No se pudo cargar la tabla.")
   }

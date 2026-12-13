@@ -334,18 +334,6 @@ class SupabaseStore implements NavidadStore {
     return total
   }
 
-  async restoreLongRun() {
-    const res = await this.request(
-      "leaderboard?player_name=eq.Peter&score=eq.4685&select=id&limit=2",
-    )
-    if (!res.ok) return `lookup ${res.status}`
-    const rows = (await res.json()) as { id?: string }[]
-    const row = rows.length === 1 ? rows[0] : null
-    if (!row?.id) return `rows ${rows.length}`
-    await this.patchScore(row.id, "Peter", 18453, new Date().toISOString())
-    return "updated"
-  }
-
   private async prune() {
     const usedCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
     const openCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
@@ -389,17 +377,6 @@ class UnconfiguredStore implements NavidadStore {
 }
 
 let store: NavidadStore | null = null
-
-export async function correctRecordedScore() {
-  try {
-    const current = getStore()
-    if (current instanceof SupabaseStore) return await current.restoreLongRun()
-    return "skip"
-  } catch (error) {
-    console.error(error)
-    return "error"
-  }
-}
 
 export function getStore() {
   if (store) return store
