@@ -39,6 +39,12 @@ const LEARNING_RESOURCE_PATHS = new Set([
   "/aprender/roadmaps/examen-por-practica",
   "/aprender/roadmaps/memorizar-conceptos",
   "/aprender/roadmaps/demostracion-formal",
+  "/aprender/prompts/dominio-academico",
+  "/aprender/prompts/desarrollo-software",
+  "/aprender/prompts/diseno-ui-ux",
+  "/aprender/prompts/gemini-omni",
+  "/aprender/prompts/bienestar",
+  "/aprender/prompts/empleabilidad",
 ])
 
 function postalAddress(): JsonLd {

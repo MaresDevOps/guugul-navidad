@@ -58,9 +58,63 @@ export const PAGES: PageSeo[] = [
     path: "/aprender/prompts",
     title: `Biblioteca de prompts para Gemini · Aprender · ${SITE_NAME}`,
     description:
-      "Mega-prompts para Google Gemini, Study Notebooks y Gemini Omni: estudio, código, diseño, video, bienestar académico y empleabilidad. Cópialos y adáptalos.",
+      "Mega-prompts para Google Gemini, Study Notebooks y Gemini Omni: estudio, código, diseño, video, bienestar académico y empleabilidad. Elige una sección y copia el que necesites.",
     changefreq: "monthly",
     priority: 0.8,
+  },
+  {
+    path: "/aprender/prompts/dominio-academico",
+    title: `Prompts de dominio académico y Study Notebooks · ${SITE_NAME}`,
+    description:
+      "Tutor socrático, simulador de exámenes, matriz de literatura y método Feynman para estudiar con Gemini y Study Notebooks.",
+    ogType: "article",
+    changefreq: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/aprender/prompts/desarrollo-software",
+    title: `Prompts de desarrollo de software y arquitectura · ${SITE_NAME}`,
+    description:
+      "Arquitectura senior, code review implacable y debugging causal para proyectos full-stack con Gemini.",
+    ogType: "article",
+    changefreq: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/aprender/prompts/diseno-ui-ux",
+    title: `Prompts de diseño UI/UX y generación creativa · ${SITE_NAME}`,
+    description:
+      "Ingeniería inversa visual, diagramas táctiles y auditoría de accesibilidad con Gemini.",
+    ogType: "article",
+    changefreq: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/aprender/prompts/gemini-omni",
+    title: `Prompts para videos en Gemini Omni · ${SITE_NAME}`,
+    description:
+      "Briefs de dirección, plano secuencia, imagen a video y edición conversacional para Gemini Omni.",
+    ogType: "article",
+    changefreq: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/aprender/prompts/bienestar",
+    title: `Prompts de bienestar y carga mental universitaria · ${SITE_NAME}`,
+    description:
+      "Vaciado de cabeza, triage semanal, ansiedad pre-examen y límites digitales. No sustituyen terapia.",
+    ogType: "article",
+    changefreq: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/aprender/prompts/empleabilidad",
+    title: `Prompts de empleabilidad y desarrollo profesional · ${SITE_NAME}`,
+    description:
+      "Optimizador de CV ATS, simulador de entrevista técnica y desglose de producto en sprints con Gemini.",
+    ogType: "article",
+    changefreq: "monthly",
+    priority: 0.7,
   },
   {
     path: "/aprender/roadmaps",
@@ -127,7 +181,7 @@ export const PAGES: PageSeo[] = [
     path: "/navidad",
     title: `Dinosaurio de Navidad · ${SITE_NAME}`,
     description:
-      "Minijuego navideño de GuugulUNAM. El reto cierra el 25 de diciembre a las 11:59 p.m. Corre con el dinosaurio de Santa y compite por premios de Google Ambassador.",
+      "Minijuego navideño de GuugulUNAM. El reto cierra el 25 de diciembre a las 11:59 p.m. Corre con el dinosaurio de Santa y compite por los premios del reto.",
     keywords:
       "juego navidad GuugulUNAM, dinosaurio navideño, leaderboard estudiantes",
     changefreq: "weekly",

@@ -7,6 +7,8 @@ export type PromptItem = {
 }
 
 export type PromptCategory = {
+  slug: string
+  tag: string
   title: string
   intro: string
   color: string
@@ -17,6 +19,8 @@ export type PromptCategory = {
 
 export const PROMPT_CATEGORIES: PromptCategory[] = [
   {
+    slug: "dominio-academico",
+    tag: "Académico",
     title: "Dominio académico y Study Notebooks",
     intro:
       "Para pasar del aprendizaje pasivo al estudio activo, con tus apuntes o documentos cargados.",
@@ -59,6 +63,8 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     ],
   },
   {
+    slug: "desarrollo-software",
+    tag: "Software",
     title: "Desarrollo de software y arquitectura",
     intro:
       "Para código limpio, arquitecturas escalables y revisiones rigurosas, antes o durante el desarrollo.",
@@ -93,6 +99,8 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     ],
   },
   {
+    slug: "diseno-ui-ux",
+    tag: "Diseño",
     title: "Diseño UI/UX y generación creativa",
     intro:
       "Para extraer estilos visuales, armar diagramas con carácter y auditar interfaces.",
@@ -127,6 +135,8 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     ],
   },
   {
+    slug: "gemini-omni",
+    tag: "Omni video",
     title: "Videos en Gemini Omni",
     intro:
       "Para dirigir clips en Gemini Omni: un plano claro, cámara, luz, audio y edición conversacional. Omni recorta por defecto; si quieres un solo take, hay que pedirlo.",
@@ -193,6 +203,8 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     ],
   },
   {
+    slug: "bienestar",
+    tag: "Bienestar",
     title: "Bienestar y carga mental en la universidad",
     intro:
       "Para bajar la sobrecarga cognitiva: priorizar, cerrar bucles mentales y organizar el semestre sin que Gemini se haga pasar por terapeuta. Si hay crisis, ideación suicida o no puedes funcionar, busca ayuda humana (servicios de psicología de tu universidad o líneas de emergencia locales); estos prompts no diagnostican ni tratan.",
@@ -259,6 +271,8 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     ],
   },
   {
+    slug: "empleabilidad",
+    tag: "Empleabilidad",
     title: "Empleabilidad y desarrollo profesional",
     intro:
       "Para destacar en vacantes tech: CV, entrevistas y desglose de un producto en tareas.",
@@ -293,3 +307,7 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
     ],
   },
 ]
+
+export function getPromptCategory(slug: string) {
+  return PROMPT_CATEGORIES.find((category) => category.slug === slug)
+}

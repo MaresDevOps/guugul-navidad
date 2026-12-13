@@ -10,6 +10,7 @@ import FaqPage from "@/pages/FaqPage"
 import LearnPage from "@/pages/LearnPage"
 import LearnTrackPage from "@/pages/LearnTrackPage"
 import PromptsPage from "@/pages/PromptsPage"
+import PromptCategoryPage from "@/pages/PromptCategoryPage"
 import RoadmapPage from "@/pages/RoadmapPage"
 import RoadmapsPage from "@/pages/RoadmapsPage"
 import TerminosPage from "@/pages/TerminosPage"
@@ -25,6 +26,10 @@ export default function App() {
         <Route path="/eventos" element={<EventosPage />} />
         <Route path="/aprender" element={<LearnPage />} />
         <Route path="/aprender/prompts" element={<PromptsPage />} />
+        <Route
+          path="/aprender/prompts/:slug"
+          element={<PromptCategoryPage />}
+        />
         <Route path="/aprender/roadmaps" element={<RoadmapsPage />} />
         <Route path="/aprender/roadmaps/:slug" element={<RoadmapPage />} />
         <Route path="/aprender/:slug" element={<LearnTrackPage />} />
