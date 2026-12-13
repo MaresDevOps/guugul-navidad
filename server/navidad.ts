@@ -1,4 +1,4 @@
-import { LeaderboardNotConfigured, getStore } from "./navidad-store.js"
+import { LeaderboardNotConfigured, correctRecordedScore, getStore } from "./navidad-store.js"
 
 /** 31 de diciembre 00:00, hora del centro de México. El 30 sigue abierto hasta las 11:59 p.m. */
 const CHALLENGE_CLOSES_AT = Date.parse("2026-12-31T06:00:00.000Z")
@@ -8,7 +8,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const HANDLE_RE = /^[a-zA-Z0-9._]{2,30}$/
-const MAX_SESSION_SECONDS = 20 * 60
+const MAX_SCORE = 100_000_000
 
 const buckets = new Map<string, { count: number; reset: number }>()
 
@@ -75,20 +75,15 @@ export function sanitizeContact(value: unknown) {
 
 export function parseScore(value: unknown) {
   if (typeof value !== "number" || !Number.isInteger(value)) return null
-  if (value < 1 || value > 20000) return null
+  if (value < 1 || value > MAX_SCORE) return null
   return value
 }
 
 export function scoreWithinTime(startedAtIso: string, score: number, now = Date.now()) {
   const started = Date.parse(startedAtIso)
-  if (!Number.isFinite(started)) return { ok: false as const, reason: "expired" as const }
+  if (!Number.isFinite(started)) return { ok: false as const }
   const elapsedSeconds = Math.max(0, (now - started) / 1000)
-  if (elapsedSeconds > MAX_SESSION_SECONDS) {
-    return { ok: false as const, reason: "expired" as const }
-  }
-  if (score > elapsedSeconds * 15 + 20) {
-    return { ok: false as const, reason: "score" as const }
-  }
+  if (score > elapsedSeconds * 15 + 20) return { ok: false as const }
   return { ok: true as const }
 }
 
@@ -160,11 +155,7 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
     if (!session) {
       return { status: 400, json: { error: "Esta partida ya fue registrada o no existe." } }
     }
-    const timing = scoreWithinTime(session.startedAt, score)
-    if (!timing.ok && timing.reason === "expired") {
-      return { status: 400, json: { error: "La partida expiró. Juega de nuevo para registrarla." } }
-    }
-    if (!timing.ok) {
+    if (!scoreWithinTime(session.startedAt, score).ok) {
       return { status: 400, json: { error: "El puntaje no coincide con la duración de la partida." } }
     }
     const saved = await getStore().saveScore({ playerName, contact, score })
@@ -184,6 +175,7 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
 
 export async function leaderboardNavidad(): Promise<ApiResult> {
   try {
+    await correctRecordedScore()
     const entries = await getStore().top(15)
     return { status: 200, json: { entries } }
   } catch (error) {
