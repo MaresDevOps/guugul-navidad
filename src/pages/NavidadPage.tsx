@@ -164,8 +164,8 @@ export default function NavidadPage() {
             Premios
           </h2>
           <p className="mt-2 font-sans text-sm leading-relaxed text-slate-600">
-            Se entregan según el lugar en la tabla cuando el reto cierre, el 25 de
-            diciembre a las 11:59 p.m.
+            El lugar se toma de la tabla al cierre del reto, el 25 de diciembre a
+            las 11:59 p.m.
           </p>
           <ol className="mt-4 grid gap-2">
             <li className="flex gap-3 rounded-2xl border border-black/8 bg-google-yellow/15 px-4 py-3">
@@ -173,7 +173,7 @@ export default function NavidadPage() {
                 1.er
               </span>
               <p className="font-sans text-sm leading-relaxed text-slate-800">
-                Llavero exclusivo de Google Gemini, plantilla completa de stickers de
+                Rompecabezas de Avengers: Doomsday, plantilla completa de stickers de
                 Google Cloud y gorro navideño.
               </p>
             </li>
@@ -182,7 +182,8 @@ export default function NavidadPage() {
                 2.º
               </span>
               <p className="font-sans text-sm leading-relaxed text-slate-800">
-                Pin exclusivo de Google Ambassador.
+                Llavero exclusivo de Google Gemini y pin exclusivo de Estudiantes
+                Embajadores de Google.
               </p>
             </li>
             <li className="flex gap-3 rounded-2xl border border-black/8 bg-google-green/10 px-4 py-3">
@@ -190,7 +191,8 @@ export default function NavidadPage() {
                 3.er
               </span>
               <p className="font-sans text-sm leading-relaxed text-slate-800">
-                Set de stickers exclusivos de Google Cloud Summit.
+                Set de stickers exclusivos de Google Cloud Summit y llavero exclusivo
+                de Estudiantes Embajadores de Google.
               </p>
             </li>
             <li className="flex gap-3 rounded-2xl border border-black/8 px-4 py-3">
@@ -198,7 +200,7 @@ export default function NavidadPage() {
                 4.º–8.º
               </span>
               <p className="font-sans text-sm leading-relaxed text-slate-800">
-                Llavero exclusivo de Google Ambassador.
+                Llavero exclusivo de Estudiantes Embajadores de Google.
               </p>
             </li>
           </ol>
