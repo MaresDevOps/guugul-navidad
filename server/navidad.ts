@@ -81,10 +81,14 @@ export function parseScore(value: unknown) {
 
 export function scoreWithinTime(startedAtIso: string, score: number, now = Date.now()) {
   const started = Date.parse(startedAtIso)
-  if (!Number.isFinite(started)) return { ok: false as const }
+  if (!Number.isFinite(started)) return { ok: false as const, elapsedSeconds: 0 }
   const elapsedSeconds = Math.max(0, (now - started) / 1000)
-  if (score > elapsedSeconds * 15 + 20) return { ok: false as const }
-  return { ok: true as const }
+  if (score > elapsedSeconds * 15 + 20) return { ok: false as const, elapsedSeconds }
+  return { ok: true as const, elapsedSeconds }
+}
+
+function errorDetail(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
 }
 
 function fail(error: unknown, fallback: string): ApiResult {
@@ -98,9 +102,30 @@ function fail(error: unknown, fallback: string): ApiResult {
     }
   }
   console.error(error)
-  const detail = error instanceof Error ? error.message : ""
+  const detail = errorDetail(error)
   const status = detail.match(/ (\d{3})$/)?.[1]
   return { status: 500, json: { error: status ? `${fallback} (${status})` : fallback } }
+}
+
+function savedOk(saved: { improved: boolean; best: number; rank: number }): ApiResult {
+  return {
+    status: 200,
+    json: {
+      ok: true,
+      improved: saved.improved,
+      best: saved.best,
+      rank: saved.rank,
+    },
+  }
+}
+
+async function replayIfSaved(
+  contact: string,
+  score: number,
+): Promise<ApiResult | null> {
+  const existing = await getStore().recordFor(contact)
+  if (!existing || existing.score < score) return null
+  return savedOk({ improved: false, best: existing.score, rank: existing.rank })
 }
 
 export async function startNavidad(ip: string): Promise<ApiResult> {
@@ -112,8 +137,10 @@ export async function startNavidad(ip: string): Promise<ApiResult> {
   }
   try {
     const session = await getStore().createSession()
+    console.info("[navidad/start]", { sessionId: session.id, used: false })
     return { status: 200, json: { sessionId: session.id } }
   } catch (error) {
+    console.error("[navidad/start]", { error: errorDetail(error) })
     return fail(error, "No se pudo iniciar la partida.")
   }
 }
@@ -150,25 +177,117 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
     return { status: 400, json: { error: "El puntaje no es válido." } }
   }
 
+  let used: boolean | null = null
+  let elapsedSeconds: number | undefined
+  const store = getStore()
   try {
-    const session = await getStore().consumeSession(sessionId)
+    const session = await store.getSession(sessionId)
     if (!session) {
+      console.info("[navidad/submit]", {
+        sessionId,
+        score,
+        elapsedSeconds: null,
+        used: null,
+        outcome: "missing",
+      })
       return { status: 400, json: { error: "Esta partida ya fue registrada o no existe." } }
     }
-    if (!scoreWithinTime(session.startedAt, score).ok) {
+    used = session.used
+    const timing = scoreWithinTime(session.startedAt, score)
+    elapsedSeconds = timing.elapsedSeconds
+    console.info("[navidad/submit]", { sessionId, score, elapsedSeconds, used })
+
+    if (!timing.ok) {
+      console.info("[navidad/submit]", {
+        sessionId,
+        score,
+        elapsedSeconds,
+        used,
+        outcome: "timing",
+      })
       return { status: 400, json: { error: "El puntaje no coincide con la duración de la partida." } }
     }
-    const saved = await getStore().saveScore({ playerName, contact, score })
-    return {
-      status: 200,
-      json: {
-        ok: true,
+
+    if (session.used) {
+      const replay = await replayIfSaved(contact, score)
+      if (replay) {
+        console.info("[navidad/submit]", {
+          sessionId,
+          score,
+          elapsedSeconds,
+          used: true,
+          outcome: "idempotent",
+          best: replay.json.best,
+        })
+        return replay
+      }
+      console.info("[navidad/submit]", {
+        sessionId,
+        score,
+        elapsedSeconds,
+        used: true,
+        outcome: "already-used",
+      })
+      return { status: 400, json: { error: "Esta partida ya fue registrada o no existe." } }
+    }
+
+    const consumed = await store.consumeSession(sessionId)
+    if (!consumed) {
+      const replay = await replayIfSaved(contact, score)
+      if (replay) {
+        console.info("[navidad/submit]", {
+          sessionId,
+          score,
+          elapsedSeconds,
+          used: true,
+          outcome: "idempotent-race",
+          best: replay.json.best,
+        })
+        return replay
+      }
+      console.info("[navidad/submit]", {
+        sessionId,
+        score,
+        elapsedSeconds,
+        used: true,
+        outcome: "already-used",
+      })
+      return { status: 400, json: { error: "Esta partida ya fue registrada o no existe." } }
+    }
+
+    try {
+      const saved = await store.saveScore({ playerName, contact, score })
+      console.info("[navidad/submit]", {
+        sessionId,
+        score,
+        elapsedSeconds,
+        used: true,
+        outcome: "saved",
         improved: saved.improved,
         best: saved.best,
-        rank: saved.rank,
-      },
+      })
+      return savedOk(saved)
+    } catch (error) {
+      await store.releaseSession(sessionId).catch((releaseError: unknown) => {
+        console.error("[navidad/submit]", {
+          sessionId,
+          score,
+          elapsedSeconds,
+          used: true,
+          error: errorDetail(releaseError),
+          outcome: "release-failed",
+        })
+      })
+      throw error
     }
   } catch (error) {
+    console.error("[navidad/submit]", {
+      sessionId,
+      score,
+      elapsedSeconds: elapsedSeconds ?? null,
+      used,
+      error: errorDetail(error),
+    })
     return fail(error, "No se pudo guardar el récord.")
   }
 }

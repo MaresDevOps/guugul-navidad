@@ -14,9 +14,22 @@ export type SavedScore = {
   rank: number
 }
 
+export type SessionPeek = {
+  startedAt: string
+  used: boolean
+}
+
+export type StoredRecord = {
+  score: number
+  rank: number
+}
+
 export type NavidadStore = {
   createSession: () => Promise<{ id: string }>
+  getSession: (id: string) => Promise<SessionPeek | null>
   consumeSession: (id: string) => Promise<{ startedAt: string } | null>
+  releaseSession: (id: string) => Promise<void>
+  recordFor: (contact: string) => Promise<StoredRecord | null>
   saveScore: (input: {
     playerName: string
     contact: string
@@ -85,6 +98,15 @@ class FileStore implements NavidadStore {
     })
   }
 
+  getSession(id: string) {
+    return exclusive(async () => {
+      const db = await this.read()
+      const session = db.sessions.find((item) => item.id === id)
+      if (!session) return null
+      return { startedAt: session.startedAt, used: session.used }
+    })
+  }
+
   consumeSession(id: string) {
     return exclusive(async () => {
       const db = await this.read()
@@ -93,6 +115,27 @@ class FileStore implements NavidadStore {
       session.used = true
       await this.write(db)
       return { startedAt: session.startedAt }
+    })
+  }
+
+  releaseSession(id: string) {
+    return exclusive(async () => {
+      const db = await this.read()
+      const session = db.sessions.find((item) => item.id === id)
+      if (!session) return
+      session.used = false
+      await this.write(db)
+    })
+  }
+
+  recordFor(contact: string) {
+    return exclusive(async () => {
+      const db = await this.read()
+      const current = db.scores.find((row) => row.contact === contact)
+      if (!current) return null
+      const sorted = [...db.scores].sort(byRank)
+      const index = sorted.findIndex((row) => row.contact === contact)
+      return { score: current.score, rank: index + 1 }
     })
   }
 
@@ -192,6 +235,15 @@ class SupabaseStore implements NavidadStore {
     return { id }
   }
 
+  async getSession(id: string) {
+    const res = await this.request(`game_sessions?id=eq.${id}&select=started_at,used`)
+    if (!res.ok) throw new Error(`Supabase sesión ${res.status}`)
+    const rows = (await res.json()) as { started_at?: string; used?: boolean }[]
+    const row = rows[0]
+    if (!row?.started_at || typeof row.used !== "boolean") return null
+    return { startedAt: row.started_at, used: row.used }
+  }
+
   async consumeSession(id: string) {
     const res = await this.request(`game_sessions?id=eq.${id}&used=eq.false`, {
       method: "PATCH",
@@ -203,6 +255,27 @@ class SupabaseStore implements NavidadStore {
     const startedAt = rows[0]?.started_at
     if (!startedAt) return null
     return { startedAt }
+  }
+
+  async releaseSession(id: string) {
+    const res = await this.request(`game_sessions?id=eq.${id}&used=eq.true`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ used: false }),
+    })
+    if (!res.ok) throw new Error(`Supabase sesión ${res.status}`)
+  }
+
+  async recordFor(contact: string) {
+    const existing = await this.findContact(contact)
+    if (!existing) return null
+    let rank = 0
+    try {
+      rank = await this.rankOf(existing.score, existing.createdAt)
+    } catch (error) {
+      console.error("No se pudo calcular el puesto", error)
+    }
+    return { score: existing.score, rank }
   }
 
   async saveScore(input: { playerName: string; contact: string; score: number }) {
@@ -365,7 +438,16 @@ class UnconfiguredStore implements NavidadStore {
   createSession(): Promise<{ id: string }> {
     return Promise.reject(new LeaderboardNotConfigured())
   }
+  getSession(): Promise<SessionPeek | null> {
+    return Promise.reject(new LeaderboardNotConfigured())
+  }
   consumeSession(): Promise<{ startedAt: string } | null> {
+    return Promise.reject(new LeaderboardNotConfigured())
+  }
+  releaseSession(): Promise<void> {
+    return Promise.reject(new LeaderboardNotConfigured())
+  }
+  recordFor(): Promise<StoredRecord | null> {
     return Promise.reject(new LeaderboardNotConfigured())
   }
   saveScore(): Promise<SavedScore> {
