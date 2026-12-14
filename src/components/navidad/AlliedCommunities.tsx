@@ -36,6 +36,13 @@ const COMMUNITIES = [
     logo: "/sudo.svg",
     background: "#2a1408",
   },
+  {
+    id: "panteras-dev",
+    name: "Panteras Dev",
+    url: "https://www.instagram.com/panteras.dev",
+    logo: "/panterasdev.png",
+    background: "#0a0a0a",
+  },
 ]
 
 export function AlliedCommunities() {
@@ -44,7 +51,7 @@ export function AlliedCommunities() {
       <h2 id="comunidades-aliadas" className="text-center text-2xl font-bold tracking-tight md:text-3xl">
         Comunidades Aliadas
       </h2>
-      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mx-auto mt-8 grid max-w-7xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
         {COMMUNITIES.map(({ id, name, url, logo, background }) => (
           <a key={id} href={url} target="_blank" rel="noopener noreferrer" className="w-full">
             <CometCard className="w-full h-full">
