@@ -56,7 +56,11 @@ type ScoreRow = {
 type FileDb = { sessions: SessionRow[]; scores: ScoreRow[] }
 
 function quoteFilter(value: string) {
-  return encodeURIComponent(`"${value.replaceAll('"', "")}"`)
+  // Las comillas tienen que llegar literales. Si se codifican como %22, PostgREST
+  // no las ve, corta el valor en el primer punto (correos, @usuario.nombre) y el
+  // filtro no encuentra la fila que sí existe.
+  const escaped = value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')
+  return `"${encodeURIComponent(escaped)}"`
 }
 
 function byRank(a: { score: number; createdAt: string }, b: { score: number; createdAt: string }) {
@@ -347,10 +351,11 @@ class SupabaseStore implements NavidadStore {
       `leaderboard?contact=eq.${quoteFilter(contact)}&select=id,score,created_at&limit=1`,
     )
     if (!res.ok) throw new Error(`Supabase contacto ${res.status}`)
-    const rows = (await res.json()) as { id?: string; score?: number; created_at?: string }[]
+    const rows = (await res.json()) as { id?: string; score?: number | string; created_at?: string }[]
     const row = rows[0]
-    if (!row?.id || typeof row.score !== "number" || !row.created_at) return null
-    return { id: row.id, score: row.score, createdAt: row.created_at }
+    const score = typeof row?.score === "number" ? row.score : Number(row?.score)
+    if (!row?.id || !Number.isInteger(score) || !row.created_at) return null
+    return { id: row.id, score, createdAt: row.created_at }
   }
 
   private async insertScore(

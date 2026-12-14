@@ -91,7 +91,7 @@ function errorDetail(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
-function fail(error: unknown, fallback: string): ApiResult {
+function fail(error: unknown, fallback: string, retryable = false): ApiResult {
   if (error instanceof LeaderboardNotConfigured) {
     return {
       status: 503,
@@ -104,7 +104,10 @@ function fail(error: unknown, fallback: string): ApiResult {
   console.error(error)
   const detail = errorDetail(error)
   const status = detail.match(/ (\d{3})$/)?.[1]
-  return { status: 500, json: { error: status ? `${fallback} (${status})` : fallback } }
+  return {
+    status: 500,
+    json: { error: status ? `${fallback} (${status})` : fallback, retryable },
+  }
 }
 
 function savedOk(saved: { improved: boolean; best: number; rank: number }): ApiResult {
@@ -179,6 +182,7 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
 
   let used: boolean | null = null
   let elapsedSeconds: number | undefined
+  let retryable = true
   const store = getStore()
   try {
     const session = await store.getSession(sessionId)
@@ -268,7 +272,10 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
       })
       return savedOk(saved)
     } catch (error) {
-      await store.releaseSession(sessionId).catch((releaseError: unknown) => {
+      try {
+        await store.releaseSession(sessionId)
+      } catch (releaseError) {
+        retryable = false
         console.error("[navidad/submit]", {
           sessionId,
           score,
@@ -277,7 +284,7 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
           error: errorDetail(releaseError),
           outcome: "release-failed",
         })
-      })
+      }
       throw error
     }
   } catch (error) {
@@ -288,7 +295,7 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
       used,
       error: errorDetail(error),
     })
-    return fail(error, "No se pudo guardar el récord.")
+    return fail(error, "No se pudo guardar el récord.", retryable)
   }
 }
 

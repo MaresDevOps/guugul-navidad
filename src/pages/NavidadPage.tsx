@@ -134,16 +134,16 @@ export default function NavidadPage() {
         }),
       })
       const body = await res.text()
-      let data: SaveResult & { error?: string }
+      let data: SaveResult & { error?: string; retryable?: boolean }
       try {
-        data = JSON.parse(body) as SaveResult & { error?: string }
+        data = JSON.parse(body) as SaveResult & { error?: string; retryable?: boolean }
       } catch {
         console.error("[navidad/submit] respuesta no JSON", { status: res.status, body })
         setFormError("Error de conexión, intenta guardar de nuevo.")
         return
       }
       if (!res.ok) {
-        if (res.status >= 500) sessionRef.current = null
+        if (res.status >= 500 && data.retryable === false) sessionRef.current = null
         setFormError(data.error ?? "No se pudo guardar el récord.")
         return
       }
