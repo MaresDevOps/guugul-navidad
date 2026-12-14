@@ -347,15 +347,31 @@ class SupabaseStore implements NavidadStore {
   }
 
   private async findContact(contact: string) {
-    const res = await this.request(
-      `leaderboard?contact=eq.${quoteFilter(contact)}&select=id,score,created_at&limit=1`,
-    )
-    if (!res.ok) throw new Error(`Supabase contacto ${res.status}`)
-    const rows = (await res.json()) as { id?: string; score?: number | string; created_at?: string }[]
-    const row = rows[0]
-    const score = typeof row?.score === "number" ? row.score : Number(row?.score)
-    if (!row?.id || !Number.isInteger(score) || !row.created_at) return null
-    return { id: row.id, score, createdAt: row.created_at }
+    const filters = [
+      `contact=eq.${quoteFilter(contact)}`,
+      `contact=eq.${encodeURIComponent(contact)}`,
+      `contact=in.(${quoteFilter(contact)})`,
+    ]
+    const seen: string[] = []
+    for (const filter of filters) {
+      const res = await this.request(`leaderboard?${filter}&select=id,score,created_at&limit=1`)
+      const text = await res.text()
+      seen.push(`${res.status} ${text.slice(0, 160)}`)
+      if (!res.ok) continue
+      let rows: { id?: string; score?: number | string; created_at?: string }[] = []
+      try {
+        const parsed = JSON.parse(text) as unknown
+        if (Array.isArray(parsed)) rows = parsed
+      } catch {
+        continue
+      }
+      const row = rows[0]
+      const score = typeof row?.score === "number" ? row.score : Number(row?.score)
+      if (row?.id && Number.isInteger(score) && row.created_at) {
+        return { id: row.id, score, createdAt: row.created_at }
+      }
+    }
+    throw new Error(`lookup ${seen.join(" | ")}`)
   }
 
   private async insertScore(
