@@ -106,11 +106,7 @@ function fail(error: unknown, fallback: string, retryable = false): ApiResult {
   const status = detail.match(/ (\d{3})$/)?.[1]
   return {
     status: 500,
-    json: {
-      error: status ? `${fallback} (${status})` : fallback,
-      retryable,
-      detail: detail.slice(0, 500),
-    },
+    json: { error: status ? `${fallback} (${status})` : fallback, retryable },
   }
 }
 
