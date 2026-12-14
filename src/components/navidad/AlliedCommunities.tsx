@@ -1,0 +1,67 @@
+import { CometCard } from "@/components/ui/comet-card"
+
+const COMMUNITIES = [
+  {
+    id: "aws-sbg-unam",
+    name: "AWS SBG UNAM",
+    url: "https://www.instagram.com/aws.unam",
+    logo: "/awsSBGUNAM.png",
+    background: "#181828",
+  },
+  {
+    id: "calmecac",
+    name: "Calmecac",
+    url: "https://www.instagram.com/calmecac_oficial",
+    logo: "/calmecac.png",
+    background: "#1c1408",
+  },
+  {
+    id: "ciencia-para-todas",
+    name: "Ciencia para todas",
+    url: "https://www.instagram.com/ciencia.paratodas?avpt=MTQ4bGh4dzJ2endpYg==",
+    logo: "/cienciaparatodas.png",
+    background: "#fe65c2",
+  },
+  {
+    id: "devbarrio",
+    name: "DevBarrio",
+    url: "https://www.instagram.com/devbarrio",
+    logo: "/devbarrio.png",
+    background: "#07060c",
+  },
+  {
+    id: "sudo",
+    name: "Sudo",
+    url: "https://www.instagram.com/sudo_fciencias",
+    logo: "/sudo.svg",
+    background: "#2a1408",
+  },
+]
+
+export function AlliedCommunities() {
+  return (
+    <section className="mx-auto mt-16 max-w-7xl px-4 pb-20 sm:px-6" aria-labelledby="comunidades-aliadas">
+      <h2 id="comunidades-aliadas" className="text-center text-2xl font-bold tracking-tight md:text-3xl">
+        Comunidades Aliadas
+      </h2>
+      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-5">
+        {COMMUNITIES.map(({ id, name, url, logo, background }) => (
+          <a key={id} href={url} target="_blank" rel="noopener noreferrer" className="w-full">
+            <CometCard className="w-full h-full">
+              <div
+                className="flex h-40 items-center justify-center rounded-xl p-6"
+                style={{ backgroundColor: background }}
+              >
+                <img
+                  src={logo}
+                  alt={name}
+                  className="h-28 w-full cursor-pointer object-contain transition-opacity hover:opacity-80"
+                />
+              </div>
+            </CometCard>
+          </a>
+        ))}
+      </div>
+    </section>
+  )
+}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { ColorBar } from "@/components/layout/ColorBar"
 import { Footer } from "@/components/layout/Footer"
 import { Navbar } from "@/components/layout/Navbar"
+import { AlliedCommunities } from "@/components/navidad/AlliedCommunities"
 import { DinoGame, type DinoGameHandle } from "@/components/navidad/DinoGame"
 import { Leaderboard } from "@/components/navidad/Leaderboard"
 import { Input } from "@/components/ui/input"
@@ -158,7 +159,7 @@ export default function NavidadPage() {
         <ColorBar />
       </div>
       <Navbar />
-      <main className="relative mx-auto max-w-3xl px-4 pt-28 pb-20 sm:px-6">
+      <main className="relative mx-auto max-w-3xl px-4 pt-28 pb-4 sm:px-6">
         <p className="font-sans text-sm font-medium tracking-widest text-google-red uppercase">
           Navidad
         </p>
@@ -243,6 +244,7 @@ export default function NavidadPage() {
         </section>
         <Leaderboard refreshKey={refreshKey} highlight={highlight} />
       </main>
+      <AlliedCommunities />
       <Footer />
       {modalOpen ? (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-3">
