@@ -39,41 +39,55 @@ export async function handleJoin(body: unknown, ip = "unknown"): Promise<JoinRes
     "https://chat.whatsapp.com/JCmxTdOuSqJAhrSGOt6pG5"
 
   const { name, email, phone, university, plantel, career, semester } = parsed.data
+  const member = {
+    name,
+    email,
+    phone,
+    university,
+    plantel,
+    career,
+    semester,
+    emailSent: false,
+    whatsappSent: false,
+  }
 
   try {
-    const emailSent = await sendInviteEmail({ name, email, inviteUrl })
-    const whatsappSent = await sendWhatsAppInvite({ phone, name, inviteUrl })
-
-    try {
-      await upsertMember({
-        name,
-        email,
-        phone,
-        university,
-        plantel,
-        career,
-        semester,
-        emailSent,
-        whatsappSent,
-      })
-    } catch (error) {
-      console.error("No se pudo persistir el registro:", error)
-    }
-
-    return {
-      status: 200,
-      json: {
-        ok: true,
-        inviteUrl,
-        emailSent,
-        whatsappSent,
-      },
-    }
+    await upsertMember(member)
   } catch (error) {
-    console.error(error)
+    console.error("No se pudo persistir el registro:", error)
     return {
       status: 500,
       json: { error: "No pudimos completar el registro. Inténtalo de nuevo." },
     }
+  }
+
+  let emailSent = false
+  let whatsappSent = false
+  try {
+    emailSent = await sendInviteEmail({ name, email, inviteUrl })
+  } catch (error) {
+    console.error("No se pudo enviar el correo de invitación:", error)
+  }
+  try {
+    whatsappSent = await sendWhatsAppInvite({ phone, name, inviteUrl })
+  } catch (error) {
+    console.error("No se pudo enviar WhatsApp:", error)
+  }
+  if (emailSent || whatsappSent) {
+    try {
+      await upsertMember({ ...member, emailSent, whatsappSent })
+    } catch (error) {
+      console.error("No se pudo marcar el envío de la invitación:", error)
+    }
+  }
+
+  return {
+    status: 200,
+    json: {
+      ok: true,
+      inviteUrl,
+      emailSent,
+      whatsappSent,
+    },
   }
 }
