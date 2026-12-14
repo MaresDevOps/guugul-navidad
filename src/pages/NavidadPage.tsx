@@ -133,15 +133,25 @@ export default function NavidadPage() {
           contact: contactValue,
         }),
       })
-      const data = (await res.json()) as SaveResult & { error?: string }
+      const body = await res.text()
+      let data: SaveResult & { error?: string }
+      try {
+        data = JSON.parse(body) as SaveResult & { error?: string }
+      } catch {
+        console.error("[navidad/submit] respuesta no JSON", { status: res.status, body })
+        setFormError("Error de conexión, intenta guardar de nuevo.")
+        return
+      }
       if (!res.ok) {
+        if (res.status >= 500) sessionRef.current = null
         setFormError(data.error ?? "No se pudo guardar el récord.")
         return
       }
       setResult(data)
       setRefreshKey((value) => value + 1)
-    } catch {
-      setFormError("No se pudo guardar el récord.")
+    } catch (error) {
+      console.error("[navidad/submit] red", error)
+      setFormError("Error de conexión, intenta guardar de nuevo.")
     } finally {
       setSaving(false)
     }

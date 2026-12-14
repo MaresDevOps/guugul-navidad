@@ -8,6 +8,25 @@ const DINO_X = 10
 const START_SPEED = 56
 const MAX_SPEED = 118
 const SPEED_RAMP = 0.85
+/** Los primeros 700 segundos (7,000 puntos) se quedan como están. Después la velocidad sigue subiendo, despacio y para todos. */
+const COMFORT_UNTIL = 700
+const LATE_RAMP = 0.055
+const LATE_CAP = 280
+const PRESSURE_TAU = 12 * 60
+
+/** Velocidad del suelo. Igual para cualquier partida: suave al inicio, más rápida cuanto más dura. */
+export function gameSpeed(runTime: number) {
+  const time = Math.max(0, runTime)
+  if (time <= COMFORT_UNTIL) return Math.min(MAX_SPEED, START_SPEED + time * SPEED_RAMP)
+  return Math.min(LATE_CAP, MAX_SPEED + (time - COMFORT_UNTIL) * LATE_RAMP)
+}
+
+/** 0 durante los primeros 700 segundos; se acerca a 1 en las partidas largas. */
+export function gamePressure(runTime: number) {
+  if (runTime <= COMFORT_UNTIL) return 0
+  return 1 - Math.exp(-(runTime - COMFORT_UNTIL) / PRESSURE_TAU)
+}
+
 const GRAVITY = 420
 const JUMP_H = 36
 const JUMP_V = -Math.sqrt(2 * GRAVITY * JUMP_H)
@@ -293,7 +312,7 @@ export class NavidadGame {
       this.score = score
       this.hooks.onScore(score)
     }
-    this.speed = Math.min(MAX_SPEED, START_SPEED + this.runTime * SPEED_RAMP)
+    this.speed = gameSpeed(this.runTime)
     if (this.jumpBuffer > 0) this.jumpBuffer = Math.max(0, this.jumpBuffer - dt)
 
     let left = dt
@@ -378,11 +397,16 @@ export class NavidadGame {
     return last.x + last.frame.sprite.w + last.gap < VIEW_W
   }
 
-  /** Hueco entre obstáculos: ancho × velocidad, con un mínimo, y hasta 1.5 veces eso. */
+  /**
+   * Hueco entre obstáculos. Los primeros 700 segundos conservan el hueco de siempre.
+   * Después el margen se acorta poco a poco, el mismo recorte en cada partida.
+   */
   private rollGap(width: number) {
-    const speedUnit = (this.speed / START_SPEED) * 6
-    const min = (width * speedUnit + 120 * 0.6) * WORLD_SCALE
-    const max = min * 1.5
+    const pressure = gamePressure(this.runTime)
+    const speedUnit = (this.speed / START_SPEED) * 6 * (1 - 0.38 * pressure)
+    const margin = 120 * 0.6 * (1 - 0.5 * pressure)
+    const min = (width * speedUnit + margin) * WORLD_SCALE
+    const max = min * (1.5 - 0.25 * pressure)
     return min + Math.random() * (max - min)
   }
 
@@ -404,7 +428,7 @@ export class NavidadGame {
   private pickKind(): HazardId {
     if (this.travel < 280) return "tree-s"
     const canFly = this.speed > 64 && (this.lastKind === "" || !AIR.has(this.lastKind))
-    if (canFly && Math.random() < 0.3) {
+    if (canFly && Math.random() < 0.3 + 0.08 * gamePressure(this.runTime)) {
       const flyers: HazardId[] = ["flake", "star", "angel", "grinch"]
       return flyers[Math.floor(Math.random() * flyers.length)] ?? "flake"
     }
