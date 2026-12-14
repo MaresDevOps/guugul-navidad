@@ -89,8 +89,11 @@ class FileStore implements NavidadStore {
   createSession() {
     return exclusive(async () => {
       const db = await this.read()
-      const cutoff = Date.now() - 24 * 60 * 60 * 1000
-      db.sessions = db.sessions.filter((session) => Date.parse(session.startedAt) >= cutoff)
+      const usedCutoff = Date.now() - 24 * 60 * 60 * 1000
+      const openCutoff = Date.now() - 4 * 60 * 60 * 1000
+      db.sessions = db.sessions.filter(
+        (session) => Date.parse(session.startedAt) >= (session.used ? usedCutoff : openCutoff),
+      )
       const session: SessionRow = {
         id: randomUUID(),
         startedAt: new Date().toISOString(),
@@ -416,7 +419,7 @@ class SupabaseStore implements NavidadStore {
 
   private async prune() {
     const usedCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    const openCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    const openCutoff = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString()
     const used = await this.request(
       `game_sessions?used=eq.true&started_at=lt.${quoteFilter(usedCutoff)}`,
       { method: "DELETE" },

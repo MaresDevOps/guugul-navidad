@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto"
+import { SIM_VERSION, verifyReplay } from "./navidad-sim.js"
 import { LeaderboardNotConfigured, getStore } from "./navidad-store.js"
 
 /** 31 de diciembre 00:00, hora del centro de México. El 30 sigue abierto hasta las 11:59 p.m. */
@@ -8,7 +10,24 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const HANDLE_RE = /^[a-zA-Z0-9._]{2,30}$/
-const MAX_SCORE = 100_000_000
+const MAX_SCORE = 90_000
+const MAX_SESSION_AGE_SECONDS = 4 * 60 * 60
+
+function seedSecret() {
+  return (
+    process.env.NAVIDAD_SEED_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    "guugul-navidad-dev-seed"
+  )
+}
+
+/** Deriva una semilla uint32 impredecible desde el sessionId sin requerir columnas extra en DB. */
+export function deriveSessionSeed(sessionId: string): number {
+  const digest = createHmac("sha256", seedSecret())
+    .update(`navidad-seed:v${SIM_VERSION}:${sessionId.toLowerCase()}`)
+    .digest()
+  return digest.readUInt32BE(0) || 1
+}
 
 const buckets = new Map<string, { count: number; reset: number }>()
 
@@ -81,9 +100,23 @@ export function parseScore(value: unknown) {
 
 export function scoreWithinTime(startedAtIso: string, score: number, now = Date.now()) {
   const started = Date.parse(startedAtIso)
-  if (!Number.isFinite(started)) return { ok: false as const, elapsedSeconds: 0 }
+  if (!Number.isFinite(started)) {
+    return { ok: false as const, reason: "invalid-start" as const, elapsedSeconds: 0 }
+  }
   const elapsedSeconds = Math.max(0, (now - started) / 1000)
-  if (score > elapsedSeconds * 15 + 20) return { ok: false as const, elapsedSeconds }
+  if (elapsedSeconds > MAX_SESSION_AGE_SECONDS) {
+    return { ok: false as const, reason: "expired" as const, elapsedSeconds }
+  }
+  // El juego suma exactamente 10 pts/s. Se da margen de +2.5 s y +3% por reloj/red,
+  // pero se bloquea speedhack y envío adelantado.
+  if (score > (elapsedSeconds + 2.5) * 10.3) {
+    return { ok: false as const, reason: "too-fast" as const, elapsedSeconds }
+  }
+  // Cota superior de tiempo real: 25% extra + 5 minutos para llenar el formulario tras morir.
+  const expectedSeconds = score / 10
+  if (elapsedSeconds > expectedSeconds * 1.25 + 300) {
+    return { ok: false as const, reason: "too-slow" as const, elapsedSeconds }
+  }
   return { ok: true as const, elapsedSeconds }
 }
 
@@ -140,8 +173,9 @@ export async function startNavidad(ip: string): Promise<ApiResult> {
   }
   try {
     const session = await getStore().createSession()
-    console.info("[navidad/start]", { sessionId: session.id, used: false })
-    return { status: 200, json: { sessionId: session.id } }
+    const seed = deriveSessionSeed(session.id)
+    console.info("[navidad/start]", { sessionId: session.id, used: false, version: SIM_VERSION })
+    return { status: 200, json: { sessionId: session.id, seed, version: SIM_VERSION } }
   } catch (error) {
     console.error("[navidad/start]", { error: errorDetail(error) })
     return fail(error, "No se pudo iniciar la partida.")
@@ -163,7 +197,20 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
   const playerName = sanitizePlayerName(payload.playerName)
   const contact = sanitizeContact(payload.contact)
   const score = parseScore(payload.score)
+  const version = payload.version
 
+  if (version !== SIM_VERSION) {
+    console.info("[navidad/submit]", {
+      sessionId,
+      score,
+      version: version ?? null,
+      outcome: "outdated-version",
+    })
+    return {
+      status: 400,
+      json: { error: "El juego se actualizó. Recarga la página y juega una partida nueva." },
+    }
+  }
   if (!UUID_RE.test(sessionId)) {
     return { status: 400, json: { error: "La partida no es válida." } }
   }
@@ -199,26 +246,52 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
     used = session.used
     const timing = scoreWithinTime(session.startedAt, score)
     elapsedSeconds = timing.elapsedSeconds
-    console.info("[navidad/submit]", { sessionId, score, elapsedSeconds, used })
+    const ratio = elapsedSeconds > 0 ? Number((score / elapsedSeconds).toFixed(2)) : null
+    console.info("[navidad/submit]", { sessionId, score, elapsedSeconds, ratio, used })
 
     if (!timing.ok) {
       console.info("[navidad/submit]", {
         sessionId,
         score,
         elapsedSeconds,
+        ratio,
         used,
-        outcome: "timing",
+        outcome: `timing-${timing.reason}`,
       })
-      return { status: 400, json: { error: "El puntaje no coincide con la duración de la partida." } }
+      const message =
+        timing.reason === "expired" || timing.reason === "too-slow"
+          ? "La partida expiró. Juega de nuevo para registrarla."
+          : "El puntaje no coincide con la duración de la partida."
+      return { status: 400, json: { error: message } }
     }
 
+    const seed = deriveSessionSeed(sessionId)
+    const verified = verifyReplay(seed, payload.replay, score)
+    if (!verified.ok) {
+      console.info("[navidad/submit]", {
+        sessionId,
+        score,
+        elapsedSeconds,
+        ratio,
+        used,
+        outcome: `replay-${verified.reason}`,
+        verifiedScore: verified.verifiedScore ?? null,
+        diedAtTick: verified.diedAtTick ?? null,
+        eventsCount: verified.eventsCount ?? null,
+      })
+      return { status: 400, json: { error: "No pudimos verificar esta partida. Juega de nuevo." } }
+    }
+
+    const verifiedScore = verified.score
+
     if (session.used) {
-      const replay = await replayIfSaved(contact, score)
+      const replay = await replayIfSaved(contact, verifiedScore)
       if (replay) {
         console.info("[navidad/submit]", {
           sessionId,
-          score,
+          score: verifiedScore,
           elapsedSeconds,
+          ratio,
           used: true,
           outcome: "idempotent",
           best: replay.json.best,
@@ -227,8 +300,9 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
       }
       console.info("[navidad/submit]", {
         sessionId,
-        score,
+        score: verifiedScore,
         elapsedSeconds,
+        ratio,
         used: true,
         outcome: "already-used",
       })
@@ -237,12 +311,13 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
 
     const consumed = await store.consumeSession(sessionId)
     if (!consumed) {
-      const replay = await replayIfSaved(contact, score)
+      const replay = await replayIfSaved(contact, verifiedScore)
       if (replay) {
         console.info("[navidad/submit]", {
           sessionId,
-          score,
+          score: verifiedScore,
           elapsedSeconds,
+          ratio,
           used: true,
           outcome: "idempotent-race",
           best: replay.json.best,
@@ -251,8 +326,9 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
       }
       console.info("[navidad/submit]", {
         sessionId,
-        score,
+        score: verifiedScore,
         elapsedSeconds,
+        ratio,
         used: true,
         outcome: "already-used",
       })
@@ -260,11 +336,15 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
     }
 
     try {
-      const saved = await store.saveScore({ playerName, contact, score })
+      const saved = await store.saveScore({ playerName, contact, score: verifiedScore })
       console.info("[navidad/submit]", {
         sessionId,
-        score,
+        score: verifiedScore,
         elapsedSeconds,
+        ratio,
+        ticks: verified.ticks,
+        eventsCount: verified.eventsCount,
+        diedAtEnd: verified.diedAtEnd,
         used: true,
         outcome: "saved",
         improved: saved.improved,

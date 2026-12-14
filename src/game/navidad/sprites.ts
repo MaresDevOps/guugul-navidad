@@ -1,3 +1,5 @@
+import { DINO_GEOM, HAZARD_GEOM, type Geometry, type HazardId } from "../../../server/navidad-sim.ts"
+
 export type Sprite = {
   w: number
   h: number
@@ -19,31 +21,25 @@ export function drawSprite(
   ctx.drawImage(sprite.bitmap, Math.round(x), Math.round(y))
 }
 
-const RUN_W = 16
-const RUN_H = 20
-const DUCK_W = 22
-const DUCK_H = 11
+const RUN_W = DINO_GEOM.run.w
+const RUN_H = DINO_GEOM.run.h
+const DUCK_W = DINO_GEOM.duck.w
+const DUCK_H = DINO_GEOM.duck.h
 
-function actorFrame(w: number, h: number, legs: number): Frame {
-  const shrink = Math.max(2, Math.floor(w * 0.18))
+function frameFromGeometry(geom: Geometry): Frame {
   return {
-    sprite: { w, h },
-    box: {
-      x: shrink,
-      y: 1,
-      w: Math.max(8, w - shrink * 2),
-      h: Math.max(6, h - 1 - legs),
-    },
+    sprite: { w: geom.w, h: geom.h },
+    box: { ...geom.box },
   }
 }
 
 /** El personaje sale de public/dinogame.svg, reducido al tamaño del juego. */
 export const DINO = {
-  run: [actorFrame(RUN_W, RUN_H, 4), actorFrame(RUN_W, RUN_H, 4)] as const,
-  jump: actorFrame(RUN_W, RUN_H, 4),
-  duck: [actorFrame(DUCK_W, DUCK_H, 2), actorFrame(DUCK_W, DUCK_H, 2)] as const,
-  dead: actorFrame(RUN_W, RUN_H, 4),
-  blink: actorFrame(RUN_W, RUN_H, 4),
+  run: [frameFromGeometry(DINO_GEOM.run), frameFromGeometry(DINO_GEOM.run)] as const,
+  jump: frameFromGeometry(DINO_GEOM.jump),
+  duck: [frameFromGeometry(DINO_GEOM.duck), frameFromGeometry(DINO_GEOM.duck)] as const,
+  dead: frameFromGeometry(DINO_GEOM.run),
+  blink: frameFromGeometry(DINO_GEOM.run),
 }
 
 const BODY: [number, number, number, number] = [40, 40, 40, 255]
@@ -304,38 +300,31 @@ export const HAZARD_SRC = {
   grinch: "/icons8-grinch.svg",
 } as const
 
-function frame(w: number, h: number): Frame {
-  return {
-    sprite: { w, h },
-    box: { x: 1, y: 1, w: Math.max(4, w - 2), h: Math.max(4, h - 2) },
-  }
+export const HAZARDS = {
+  treeS: frameFromGeometry(HAZARD_GEOM["tree-s"]),
+  treeL: frameFromGeometry(HAZARD_GEOM["tree-l"]),
+  gift: frameFromGeometry(HAZARD_GEOM.gift),
+  chimney: frameFromGeometry(HAZARD_GEOM.chimney),
+  deer: frameFromGeometry(HAZARD_GEOM.deer),
+  flake: frameFromGeometry(HAZARD_GEOM.flake),
+  star: frameFromGeometry(HAZARD_GEOM.star),
+  angel: frameFromGeometry(HAZARD_GEOM.angel),
+  grinch: frameFromGeometry(HAZARD_GEOM.grinch),
 }
 
-export const HAZARDS = {
-  treeS: frame(14, 18),
-  treeL: frame(20, 28),
-  gift: frame(16, 18),
-  chimney: frame(22, 20),
-  deer: frame(18, 18),
-  flake: frame(16, 16),
-  star: frame(16, 16),
-  angel: frame(16, 20),
-  grinch: frame(20, 18),
+export const HAZARD_FRAME: Record<HazardId, Frame> = {
+  "tree-s": HAZARDS.treeS,
+  "tree-l": HAZARDS.treeL,
+  gift: HAZARDS.gift,
+  chimney: HAZARDS.chimney,
+  deer: HAZARDS.deer,
+  flake: HAZARDS.flake,
+  star: HAZARDS.star,
+  angel: HAZARDS.angel,
+  grinch: HAZARDS.grinch,
 }
 
 type HazardKey = keyof typeof HAZARDS
-
-const HAZARD_FIT: Record<HazardKey, { maxW: number; maxH: number }> = {
-  treeS: { maxW: 14, maxH: 18 },
-  treeL: { maxW: 20, maxH: 28 },
-  gift: { maxW: 16, maxH: 18 },
-  chimney: { maxW: 22, maxH: 20 },
-  deer: { maxW: 18, maxH: 18 },
-  flake: { maxW: 16, maxH: 16 },
-  star: { maxW: 16, maxH: 16 },
-  angel: { maxW: 16, maxH: 20 },
-  grinch: { maxW: 20, maxH: 18 },
-}
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -371,14 +360,25 @@ function mountChristmasIcons(images: Record<keyof typeof HAZARD_SRC, HTMLImageEl
     grinch: images.grinch,
   }
   for (const key of Object.keys(HAZARDS) as HazardKey[]) {
-    const fit = HAZARD_FIT[key]
-    const bitmap = rasterIcon(source[key], fit.maxW, fit.maxH)
     const hazard = HAZARDS[key]
-    hazard.sprite.bitmap = bitmap
-    hazard.sprite.w = bitmap.width
-    hazard.sprite.h = bitmap.height
-    hazard.box = alphaBox(bitmap)
+    const art = rasterIcon(source[key], hazard.sprite.w, hazard.sprite.h)
+    hazard.sprite.bitmap = fitIntoBox(art, hazard.sprite.w, hazard.sprite.h)
   }
+}
+
+/** Centra el icono rasterizado dentro de las dimensiones fijas del hitbox determinista. */
+function fitIntoBox(art: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement {
+  if (art.width === w && art.height === h) return art
+  const canvas = document.createElement("canvas")
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return art
+  ctx.imageSmoothingEnabled = false
+  const dx = Math.floor((w - art.width) / 2)
+  const dy = h - art.height
+  ctx.drawImage(art, dx, dy)
+  return canvas
 }
 
 function rasterIcon(image: HTMLImageElement, maxW: number, maxH: number): HTMLCanvasElement {
@@ -457,29 +457,4 @@ function outline(art: HTMLCanvasElement): HTMLCanvasElement {
   }
   ctx.putImageData(image, 0, 0)
   return canvas
-}
-
-function alphaBox(canvas: HTMLCanvasElement): Box {
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })
-  if (!ctx) return { x: 0, y: 0, w: canvas.width, h: canvas.height }
-  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-  let minX = canvas.width
-  let minY = canvas.height
-  let maxX = -1
-  let maxY = -1
-  for (let y = 0; y < canvas.height; y++) {
-    for (let x = 0; x < canvas.width; x++) {
-      if ((data[(y * canvas.width + x) * 4 + 3] ?? 0) < 80) continue
-      if (x < minX) minX = x
-      if (y < minY) minY = y
-      if (x > maxX) maxX = x
-      if (y > maxY) maxY = y
-    }
-  }
-  minX += 1
-  minY += 1
-  maxX -= 1
-  maxY -= 1
-  if (maxX < minX || maxY < minY) return { x: 0, y: 0, w: canvas.width, h: canvas.height }
-  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 }
 }

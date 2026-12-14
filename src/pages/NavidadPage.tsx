@@ -9,6 +9,12 @@ import { Leaderboard } from "@/components/navidad/Leaderboard"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  SIM_VERSION,
+  type ReplayPayload,
+  type RunEndReason,
+  type RunResult,
+} from "@/game/navidad/engine"
+import {
   NAVIDAD_CONTACT_KEY,
   NAVIDAD_NAME_KEY,
   readLocal,
@@ -28,6 +34,8 @@ export default function NavidadPage() {
   const dialogRef = useRef<HTMLDivElement>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [finalScore, setFinalScore] = useState(0)
+  const [finalReplay, setFinalReplay] = useState<ReplayPayload | null>(null)
+  const [endReason, setEndReason] = useState<RunEndReason>("collision")
   const [playerName, setPlayerName] = useState(() => readLocal(NAVIDAD_NAME_KEY))
   const [contact, setContact] = useState(() => readLocal(NAVIDAD_CONTACT_KEY))
   const [saving, setSaving] = useState(false)
@@ -66,24 +74,38 @@ export default function NavidadPage() {
     return () => window.clearTimeout(timer)
   }, [closed])
 
-  function handleStart() {
+  function handleStart(runSeq: number) {
     if (navidadClosed()) {
       setClosed(true)
       return
     }
     setFormError(null)
     setResult(null)
+    setFinalReplay(null)
     sessionRef.current = fetch("/api/navidad/start", { method: "POST" })
       .then(async (res) => {
-        if (!res.ok) return null
-        const data = (await res.json()) as { sessionId?: unknown }
-        return typeof data.sessionId === "string" ? data.sessionId : null
+        if (!res.ok) {
+          gameRef.current?.failSeed(runSeq)
+          return null
+        }
+        const data = (await res.json()) as { sessionId?: unknown; seed?: unknown }
+        if (typeof data.sessionId === "string" && typeof data.seed === "number" && Number.isInteger(data.seed)) {
+          gameRef.current?.setSeed(runSeq, data.seed)
+          return data.sessionId
+        }
+        gameRef.current?.failSeed(runSeq)
+        return null
       })
-      .catch(() => null)
+      .catch(() => {
+        gameRef.current?.failSeed(runSeq)
+        return null
+      })
   }
 
-  function handleEnd(score: number) {
-    setFinalScore(score)
+  function handleEnd(run: RunResult) {
+    setFinalScore(run.score)
+    setFinalReplay(run.replay)
+    setEndReason(run.endedBy)
     setFormError(null)
     setResult(null)
     setModalOpen(true)
@@ -119,7 +141,7 @@ export default function NavidadPage() {
     setSaving(true)
     try {
       const sessionId = await sessionPromise
-      if (!sessionId) {
+      if (!sessionId || !finalReplay) {
         setFormError("No pudimos validar esta partida. Juega de nuevo para registrarla.")
         return
       }
@@ -131,6 +153,8 @@ export default function NavidadPage() {
           score: finalScore,
           playerName: name,
           contact: contactValue,
+          replay: finalReplay,
+          version: SIM_VERSION,
         }),
       })
       const body = await res.text()
@@ -276,6 +300,15 @@ export default function NavidadPage() {
               </h2>
               <p className="mt-2 text-4xl font-bold tabular-nums tracking-tight sm:text-5xl">{finalScore}</p>
               <p className="font-sans text-sm text-slate-500">puntos</p>
+              {endReason === "hidden" ? (
+                <p className="mt-2 font-sans text-xs leading-relaxed text-slate-600">
+                  La carrera terminó al salir de la pestaña; puedes guardar los puntos que lograste.
+                </p>
+              ) : endReason === "drift" ? (
+                <p className="mt-2 font-sans text-xs leading-relaxed text-slate-600">
+                  La carrera se detuvo por un retraso del navegador; puedes guardar los puntos que lograste.
+                </p>
+              ) : null}
               {finalScore < 1 ? (
                 <p className="mt-4 font-sans text-sm text-slate-600">
                   Llega al menos a 1 punto para entrar a la tabla.

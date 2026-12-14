@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
-import { NavidadGame, VIEW_H, VIEW_W, type GameStatus } from "@/game/navidad/engine"
+import {
+  NavidadGame,
+  VIEW_H,
+  VIEW_W,
+  type GameStatus,
+  type RunResult,
+} from "@/game/navidad/engine"
 import { loadChristmasArt } from "@/game/navidad/sprites"
 import { NAVIDAD_BEST_KEY, readBest, writeLocal } from "@/game/navidad/storage"
 
 export type DinoGameHandle = {
   restart: () => void
+  setSeed: (runSeq: number, seed: number) => void
+  failSeed: (runSeq: number) => void
 }
 
 export function DinoGame({
@@ -15,8 +23,8 @@ export function DinoGame({
 }: {
   handleRef: { current: DinoGameHandle | null }
   closed?: boolean
-  onStart: () => void
-  onEnd: (score: number) => void
+  onStart: (runSeq: number) => void
+  onEnd: (result: RunResult) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const gameRef = useRef<NavidadGame | null>(null)
@@ -58,14 +66,14 @@ export function DinoGame({
       .then(() => {
         if (cancel) return
         game = new NavidadGame(canvas, {
-          onStart: () => onStartRef.current(),
-          onEnd: (value) => {
+          onStart: (runSeq) => onStartRef.current(runSeq),
+          onEnd: (run) => {
             setBest((prev) => {
-              const next = Math.max(prev, value)
+              const next = Math.max(prev, run.score)
               if (next > prev) writeLocal(NAVIDAD_BEST_KEY, String(next))
               return next
             })
-            onEndRef.current(value)
+            onEndRef.current(run)
           },
           onScore: (value) => {
             setScore((prev) => (prev === value ? prev : value))
@@ -73,9 +81,13 @@ export function DinoGame({
           },
           onStatus: (value) => setStatus((prev) => (prev === value ? prev : value)),
         })
-      if (closedRef.current) game.setLocked(true)
-      gameRef.current = game
-      handleRef.current = { restart: () => game?.restart() }
+        if (closedRef.current) game.setLocked(true)
+        gameRef.current = game
+        handleRef.current = {
+          restart: () => game?.restart(),
+          setSeed: (runSeq, seed) => game?.setSeed(runSeq, seed),
+          failSeed: (runSeq) => game?.failSeed(runSeq),
+        }
       })
     return () => {
       cancel = true
@@ -90,6 +102,7 @@ export function DinoGame({
       return target instanceof HTMLElement && Boolean(target.closest("input, textarea, select"))
     }
     function onKeyDown(event: KeyboardEvent) {
+      if (!event.isTrusted) return
       const game = gameRef.current
       if (!game || closedRef.current || typing(event.target) || !game.acceptsInput()) return
       if (event.code === "ArrowDown") {
@@ -103,6 +116,7 @@ export function DinoGame({
       }
     }
     function onKeyUp(event: KeyboardEvent) {
+      if (!event.isTrusted) return
       if (event.code === "ArrowDown") gameRef.current?.setDuckKey(false)
       if (event.code === "Space" || event.code === "ArrowUp") gameRef.current?.releaseJump()
     }
@@ -122,6 +136,7 @@ export function DinoGame({
   }, [])
 
   function pressJump(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!event.nativeEvent.isTrusted) return
     event.preventDefault()
     if (closedRef.current) return
     if (status === "dead") {
@@ -140,6 +155,7 @@ export function DinoGame({
   }
 
   function pressDuck(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!event.nativeEvent.isTrusted) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
     gameRef.current?.setDuckButton(true)
@@ -153,6 +169,7 @@ export function DinoGame({
   }
 
   function onCanvasDown(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (!event.nativeEvent.isTrusted) return
     if (closedRef.current) return
     if (event.pointerType === "mouse" && event.button !== 0) return
     const rect = event.currentTarget.getBoundingClientRect()
