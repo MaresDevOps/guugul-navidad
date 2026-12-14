@@ -41,7 +41,7 @@ const COMMUNITIES = [
     name: "Panteras Dev",
     url: "https://www.instagram.com/panteras.dev",
     logo: "/panterasdev.png",
-    background: "#0a0a0a",
+    background: "#ffffff",
   },
 ]
 
