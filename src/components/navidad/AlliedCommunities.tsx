@@ -57,6 +57,13 @@ const COMMUNITIES = [
     logo: "/techsisters.png",
     background: "#000000",
   },
+  {
+    id: "guayaba-devs",
+    name: "Guayaba Devs",
+    url: "https://linktr.ee/guayabadevs",
+    logo: "/guayabadevs.png",
+    background: "#f7f5e8",
+  },
 ]
 
 export function AlliedCommunities() {
@@ -72,7 +79,7 @@ export function AlliedCommunities() {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
+            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(20%-1.2rem)]"
           >
             <CometCard className="w-full h-full">
               <div
