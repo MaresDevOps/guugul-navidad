@@ -498,9 +498,52 @@ export function decodeReplayEvents(encoded: string, maxTick: number): ReplayEven
   return events
 }
 
+export type ReplayAudit = {
+  jumps: number
+  jumpHoldMeanMs: number | null
+  jumpHoldStdMs: number | null
+  jumpLeadMeanMs: number | null
+  jumpLeadStdMs: number | null
+  jumpDistStdPx: number | null
+  ducks: number
+  duckHoldStdMs: number | null
+}
+
 export type VerifyResult =
-  | { ok: true; score: number; ticks: number; eventsCount: number; diedAtEnd: boolean }
+  | { ok: true; score: number; ticks: number; eventsCount: number; diedAtEnd: boolean; audit: ReplayAudit }
   | { ok: false; reason: string; verifiedScore?: number; diedAtTick?: number; eventsCount?: number }
+
+class RunningStats {
+  count = 0
+  private mean = 0
+  private m2 = 0
+
+  push(value: number) {
+    this.count += 1
+    const delta = value - this.mean
+    this.mean += delta / this.count
+    this.m2 += delta * (value - this.mean)
+  }
+
+  meanRounded() {
+    if (this.count === 0) return null
+    return Number(this.mean.toFixed(1))
+  }
+
+  stdRounded() {
+    if (this.count === 0) return null
+    const std = this.count > 1 ? Math.sqrt(this.m2 / (this.count - 1)) : 0
+    return Number(std.toFixed(1))
+  }
+}
+
+function nearestAheadObstacle(obstacles: SimObstacle[]) {
+  const dinoLeft = DINO_X + DINO_GEOM.run.box.x
+  for (const obs of obstacles) {
+    if (obs.x + obs.geom.box.x + obs.geom.box.w > dinoLeft) return obs
+  }
+  return null
+}
 
 /**
  * Re-ejecuta la partida completa en el servidor con la semilla de la sesión.
@@ -544,22 +587,83 @@ export function verifyReplay(
   let ducking = false
   let nextIdx = 0
 
+  // Telemetría de naturalidad para auditoría (solo monitoreo, nunca bloquea).
+  const jumpHoldMs = new RunningStats()
+  const jumpLeadMs = new RunningStats()
+  const jumpDistPx = new RunningStats()
+  const duckHoldMs = new RunningStats()
+  let jumpHoldStart = -1
+  let duckHoldStart = -1
+  let jumpLaunches = 0
+
+  const finalizeAudit = (endTick: number): ReplayAudit => {
+    if (jumpHoldStart > 0) jumpHoldMs.push((endTick - jumpHoldStart + 1) * TICK_DT * 1000)
+    if (duckHoldStart > 0) duckHoldMs.push((endTick - duckHoldStart + 1) * TICK_DT * 1000)
+    return {
+      jumps: jumpLaunches,
+      jumpHoldMeanMs: jumpHoldMs.meanRounded(),
+      jumpHoldStdMs: jumpHoldMs.stdRounded(),
+      jumpLeadMeanMs: jumpLeadMs.meanRounded(),
+      jumpLeadStdMs: jumpLeadMs.stdRounded(),
+      jumpDistStdPx: jumpDistPx.stdRounded(),
+      ducks: duckHoldMs.count,
+      duckHoldStdMs: duckHoldMs.stdRounded(),
+    }
+  }
+
   for (let t = 1; t <= ticks; t++) {
     let jumpPress = false
     if (nextIdx < events.length && events[nextIdx]?.tick === t) {
+      const prevJumpHeld = jumpHeld
+      const prevDucking = ducking
       const mask = events[nextIdx]?.mask ?? 0
       jumpHeld = (mask & INPUT_JUMP_HELD) !== 0
       ducking = (mask & INPUT_DUCK) !== 0
       jumpPress = (mask & INPUT_JUMP_PRESS) !== 0
       nextIdx += 1
+
+      if (!prevJumpHeld && jumpHeld) {
+        jumpHoldStart = t
+      } else if (prevJumpHeld && !jumpHeld && jumpHoldStart > 0) {
+        jumpHoldMs.push((t - jumpHoldStart) * TICK_DT * 1000)
+        jumpHoldStart = -1
+      }
+      if (!prevDucking && ducking) {
+        duckHoldStart = t
+      } else if (prevDucking && !ducking && duckHoldStart > 0) {
+        duckHoldMs.push((t - duckHoldStart) * TICK_DT * 1000)
+        duckHoldStart = -1
+      }
     }
+
+    const prevVy = sim.vy
     const died = sim.stepTick(jumpHeld, ducking, jumpPress)
+
+    if (prevVy >= 0 && sim.vy < 0) {
+      jumpLaunches += 1
+      const obs = nearestAheadObstacle(sim.obstacles)
+      if (obs) {
+        const dist = obs.x + obs.geom.box.x - (DINO_X + DINO_GEOM.run.box.x + DINO_GEOM.run.box.w)
+        if (dist > 0 && dist < VIEW_W) {
+          jumpDistPx.push(dist)
+          jumpLeadMs.push((dist / sim.speed) * 1000)
+        }
+      }
+    }
+
     if (died) {
       if (t === ticks) {
         if (sim.score !== reportedScore) {
           return { ok: false, reason: "score-mismatch", verifiedScore: sim.score, diedAtTick: t, eventsCount: events.length }
         }
-        return { ok: true, score: sim.score, ticks, eventsCount: events.length, diedAtEnd: true }
+        return {
+          ok: true,
+          score: sim.score,
+          ticks,
+          eventsCount: events.length,
+          diedAtEnd: true,
+          audit: finalizeAudit(t),
+        }
       }
       return {
         ok: false,
@@ -575,5 +679,12 @@ export function verifyReplay(
   if (sim.score !== reportedScore) {
     return { ok: false, reason: "score-mismatch", verifiedScore: sim.score, eventsCount: events.length }
   }
-  return { ok: true, score: sim.score, ticks, eventsCount: events.length, diedAtEnd: false }
+  return {
+    ok: true,
+    score: sim.score,
+    ticks,
+    eventsCount: events.length,
+    diedAtEnd: false,
+    audit: finalizeAudit(ticks),
+  }
 }

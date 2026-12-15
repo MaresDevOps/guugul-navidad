@@ -12,6 +12,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const HANDLE_RE = /^[a-zA-Z0-9._]{2,30}$/
 const MAX_SCORE = 90_000
 const MAX_SESSION_AGE_SECONDS = 4 * 60 * 60
+const AUDIT_LOG_MIN_SCORE = 10_000
 
 function seedSecret() {
   return (
@@ -345,6 +346,7 @@ export async function submitNavidad(body: unknown, ip: string): Promise<ApiResul
         ticks: verified.ticks,
         eventsCount: verified.eventsCount,
         diedAtEnd: verified.diedAtEnd,
+        ...(verifiedScore > AUDIT_LOG_MIN_SCORE ? { audit: verified.audit } : {}),
         used: true,
         outcome: "saved",
         improved: saved.improved,

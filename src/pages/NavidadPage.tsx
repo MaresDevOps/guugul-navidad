@@ -276,6 +276,12 @@ export default function NavidadPage() {
             </li>
           </ol>
         </section>
+        <p className="mt-6 rounded-2xl border border-black/8 bg-slate-50 px-4 py-3 font-sans text-xs leading-relaxed text-slate-600 sm:text-sm">
+          <strong className="font-semibold text-slate-800">Juego limpio:</strong> No se permiten
+          bots, scripts ni automatización. El equipo audita los puntajes y podrá retirar marcas
+          con actividad automatizada o pedir un clip corto jugando en vivo para validar premios
+          del Top 3.
+        </p>
         <Leaderboard refreshKey={refreshKey} highlight={highlight} />
       </main>
       <AlliedCommunities />
