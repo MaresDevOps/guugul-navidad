@@ -50,6 +50,13 @@ const COMMUNITIES = [
     logo: "/chidastech.png",
     background: "#ffffff",
   },
+  {
+    id: "tech-sisters",
+    name: "Tech Sisters",
+    url: "https://www.instagram.com/techsisterss",
+    logo: "/techsisters.png",
+    background: "#000000",
+  },
 ]
 
 export function AlliedCommunities() {
