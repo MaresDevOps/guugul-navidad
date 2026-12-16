@@ -71,6 +71,13 @@ const COMMUNITIES = [
     logo: "/os.upiitaipn.png",
     background: "#f0f6ff",
   },
+  {
+    id: "aws-sbg-unistmo",
+    name: "AWS SBG UNISTMO",
+    url: "https://www.instagram.com/aws.unistmo",
+    logo: "/aws-unistmo.png",
+    background: "#181828",
+  },
 ]
 
 export function AlliedCommunities() {
@@ -86,7 +93,7 @@ export function AlliedCommunities() {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(20%-1.2rem)]"
+            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
           >
             <CometCard className="w-full h-full">
               <div
