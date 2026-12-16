@@ -78,6 +78,13 @@ const COMMUNITIES = [
     logo: "/aws-unistmo.png",
     background: "#181828",
   },
+  {
+    id: "es-blockchain",
+    name: "Es Blockchain",
+    url: "https://www.instagram.com/3sblockchain_",
+    logo: "/esblockchain.png",
+    background: "#ffffff",
+  },
 ]
 
 export function AlliedCommunities() {
