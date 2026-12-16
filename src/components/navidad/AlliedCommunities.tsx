@@ -127,6 +127,13 @@ const COMMUNITIES = [
     logo: "/linuxeros-zapopan.png",
     background: "#ffffff",
   },
+  {
+    id: "techy-events",
+    name: "Techy Events Community",
+    url: "https://www.instagram.com/techy_events_community",
+    logo: "/techy-events.png",
+    background: "#f472b6",
+  },
 ]
 
 export function AlliedCommunities() {
