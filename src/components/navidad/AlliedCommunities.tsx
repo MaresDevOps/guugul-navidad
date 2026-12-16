@@ -106,6 +106,13 @@ const COMMUNITIES = [
     logo: "/pythoncdmx.png",
     background: "#000000",
   },
+  {
+    id: "quetzal-ia",
+    name: "Quetzal IA",
+    url: "https://www.instagram.com/quetzal.ia",
+    logo: "/quetzal-ia.png",
+    background: "#ffffff",
+  },
 ]
 
 export function AlliedCommunities() {
@@ -121,7 +128,7 @@ export function AlliedCommunities() {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(20%-1.2rem)]"
+            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
           >
             <CometCard className="w-full h-full">
               <div
