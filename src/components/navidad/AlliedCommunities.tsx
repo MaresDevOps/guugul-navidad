@@ -134,6 +134,13 @@ const COMMUNITIES = [
     logo: "/techy-events.png",
     background: "#f472b6",
   },
+  {
+    id: "aws-sbg-uam",
+    name: "AWS SBG UAM",
+    url: "https://www.instagram.com/aws.uam",
+    logo: "/aws-uam.png",
+    background: "#ffffff",
+  },
 ]
 
 export function AlliedCommunities() {
