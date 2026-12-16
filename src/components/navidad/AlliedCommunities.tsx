@@ -64,6 +64,13 @@ const COMMUNITIES = [
     logo: "/guayabadevs.png",
     background: "#f7f5e8",
   },
+  {
+    id: "os-upiita-ipn",
+    name: "Open Source UPIITA-IPN",
+    url: "https://www.instagram.com/os_upiita_ipn",
+    logo: "/os.upiitaipn.png",
+    background: "#f0f6ff",
+  },
 ]
 
 export function AlliedCommunities() {
