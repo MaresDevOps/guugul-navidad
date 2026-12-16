@@ -85,6 +85,13 @@ const COMMUNITIES = [
     logo: "/esblockchain.png",
     background: "#ffffff",
   },
+  {
+    id: "morras-tics",
+    name: "Morras TICs",
+    url: "https://www.instagram.com/morras_tics",
+    logo: "/morrastics.png",
+    background: "#ffffff",
+  },
 ]
 
 export function AlliedCommunities() {
@@ -100,7 +107,7 @@ export function AlliedCommunities() {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
+            className="w-[calc(50%-0.75rem)] sm:w-[calc(33.333%-1rem)] lg:w-[calc(20%-1.2rem)]"
           >
             <CometCard className="w-full h-full">
               <div
