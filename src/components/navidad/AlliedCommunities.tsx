@@ -92,6 +92,20 @@ const COMMUNITIES = [
     logo: "/morrastics.png",
     background: "#ffffff",
   },
+  {
+    id: "shellaquiles",
+    name: "Shellaquiles",
+    url: "https://www.instagram.com/shellaquiles",
+    logo: "/shelaquiles.png",
+    background: "#111216",
+  },
+  {
+    id: "python-cdmx",
+    name: "Python CDMX",
+    url: "https://www.instagram.com/pythoncdmx",
+    logo: "/pythoncdmx.png",
+    background: "#000000",
+  },
 ]
 
 export function AlliedCommunities() {
