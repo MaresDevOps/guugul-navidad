@@ -120,6 +120,13 @@ const COMMUNITIES = [
     logo: "/awsUDEM.png",
     background: "#000000",
   },
+  {
+    id: "linuxeros-zapopan",
+    name: "Linuxeros Zapopan",
+    url: "https://www.instagram.com/lnxzpn",
+    logo: "/linuxeros-zapopan.png",
+    background: "#ffffff",
+  },
 ]
 
 export function AlliedCommunities() {
