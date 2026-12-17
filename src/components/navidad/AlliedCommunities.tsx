@@ -141,6 +141,13 @@ const COMMUNITIES = [
     logo: "/aws-uam.png",
     background: "#ffffff",
   },
+  {
+    id: "las-que-facturan",
+    name: "Las que facturan",
+    url: "https://www.instagram.com/lasquefacturanoficial",
+    logo: "/lasquefacturan.png",
+    background: "#d8b4fe",
+  },
 ]
 
 export function AlliedCommunities() {
