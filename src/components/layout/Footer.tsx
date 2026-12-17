@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset"
 import { Link } from "react-router-dom"
 import { Wordmark } from "@/components/brand/Wordmark"
 import { ColorBar } from "@/components/layout/ColorBar"
@@ -61,7 +62,7 @@ export function Footer() {
             Sitio web hecho y diseñado por
           </p>
           <img
-            src="/chiikologosvg.svg"
+            src={asset("/chiikologosvg.svg")}
             alt="Chiikö"
             className="h-7 w-auto object-contain object-top md:h-8"
           />

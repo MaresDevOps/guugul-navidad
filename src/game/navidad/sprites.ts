@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset"
 import { DINO_GEOM, HAZARD_GEOM, type Geometry, type HazardId } from "../../../server/navidad-sim.ts"
 
 export type Sprite = {
@@ -331,7 +332,7 @@ function loadImage(src: string) {
     const image = new Image()
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error(`No se pudo cargar ${src}`))
-    image.src = encodeURI(src)
+    image.src = encodeURI(asset(src))
   })
 }
 

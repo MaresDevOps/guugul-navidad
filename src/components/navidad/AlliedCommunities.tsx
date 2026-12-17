@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset"
 import { CometCard } from "@/components/ui/comet-card"
 
 const COMMUNITIES = [
@@ -171,7 +172,7 @@ export function AlliedCommunities() {
                 style={{ backgroundColor: background }}
               >
                 <img
-                  src={logo}
+                  src={asset(logo)}
                   alt={name}
                   className="h-28 w-full cursor-pointer object-contain transition-opacity hover:opacity-80"
                 />

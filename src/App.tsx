@@ -1,4 +1,5 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
+import { NAVIDAD_LOCAL } from "@/game/navidad/localBoard"
 import { ScrollManager } from "@/components/layout/ScrollManager"
 import { Seo } from "@/components/seo/Seo"
 import HomePage from "@/pages/HomePage"
@@ -17,11 +18,14 @@ import TerminosPage from "@/pages/TerminosPage"
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
       <Seo />
       <ScrollManager />
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route
+          path="/"
+          element={NAVIDAD_LOCAL ? <Navigate to="/navidad" replace /> : <HomePage />}
+        />
         <Route path="/unete" element={<JoinPage />} />
         <Route path="/eventos" element={<EventosPage />} />
         <Route path="/aprender" element={<LearnPage />} />

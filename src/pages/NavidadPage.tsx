@@ -21,6 +21,7 @@ import {
   writeLocal,
 } from "@/game/navidad/storage"
 import { NAVIDAD_CLOSES_AT, navidadClosed } from "@/game/navidad/deadline"
+import { NAVIDAD_LOCAL, saveLocalScore } from "@/game/navidad/localBoard"
 
 type SaveResult = {
   improved?: boolean
@@ -82,6 +83,11 @@ export default function NavidadPage() {
     setFormError(null)
     setResult(null)
     setFinalReplay(null)
+    if (NAVIDAD_LOCAL) {
+      gameRef.current?.failSeed(runSeq)
+      sessionRef.current = Promise.resolve("local")
+      return
+    }
     sessionRef.current = fetch("/api/navidad/start", { method: "POST" })
       .then(async (res) => {
         if (!res.ok) {
@@ -135,6 +141,11 @@ export default function NavidadPage() {
     }
     if (contactValue.length < 2) {
       setFormError("Escribe un Instagram (@usuario) o un correo.")
+      return
+    }
+    if (NAVIDAD_LOCAL) {
+      setResult(saveLocalScore(name, contactValue, finalScore))
+      setRefreshKey((value) => value + 1)
       return
     }
     const sessionPromise = sessionRef.current

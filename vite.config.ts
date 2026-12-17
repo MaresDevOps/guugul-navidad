@@ -15,6 +15,7 @@ function seoPrerender(): Plugin {
       const index = fs.readFileSync(indexPath, "utf8")
 
       fs.writeFileSync(indexPath, applySeoToHtml(index, "/"))
+      fs.writeFileSync(path.join(outDir, "404.html"), applySeoToHtml(index, "/"))
       fs.writeFileSync(path.join(outDir, "sitemap.xml"), buildSitemapXml())
       fs.writeFileSync(path.join(outDir, "robots.txt"), buildRobotsTxt())
 
@@ -32,6 +33,7 @@ function seoPrerender(): Plugin {
 }
 
 export default defineConfig({
+  base: process.env.VITE_BASE || "/",
   plugins: [react(), tailwindcss(), seoPrerender()],
   resolve: {
     alias: {

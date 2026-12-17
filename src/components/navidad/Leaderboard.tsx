@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { NAVIDAD_LOCAL, readLocalBoard } from "@/game/navidad/localBoard"
 
 export type LeaderEntry = {
   player_name: string
@@ -34,6 +35,10 @@ export function Leaderboard({
     let timer = 0
 
     async function load() {
+      if (NAVIDAD_LOCAL) {
+        setEntries(readLocalBoard())
+        return
+      }
       try {
         const res = await fetch("/api/navidad/leaderboard", { signal: controller.signal })
         if (!res.ok) throw new Error("tabla")

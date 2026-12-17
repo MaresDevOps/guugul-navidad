@@ -1,3 +1,4 @@
+import { asset } from "@/lib/asset"
 import BounceCards from "@/components/ui/bounce-cards"
 
 const COMMUNITY_PHOTOS = [
@@ -6,7 +7,7 @@ const COMMUNITY_PHOTOS = [
   "/GoogleFotos/WhatsApp Image 2026-08-29 at 1.53.55 PM.jpeg",
   "/GoogleFotos/WhatsApp Image 2026-08-29 at 3.45.43 PM.jpeg",
   "/GoogleFotos/WhatsApp Image 2026-08-29 at 3.45.43 PM (1).jpeg",
-].map((path) => encodeURI(path))
+].map((path) => encodeURI(asset(path)))
 
 const PHOTO_ALTS = [
   "Letrero de Google en el edificio",
